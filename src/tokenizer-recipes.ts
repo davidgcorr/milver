@@ -18,12 +18,12 @@ const text = config.lowercase === false ? raw : raw.toLowerCase();
 state.vocabulary = config.vocabulary;
 `;
 export const tokenizerRecipes: Record<string, JsRecipe> = {
-  WordTokenizer: {label:'Word tokenizer',symbol:'a→ID',category:'Examples',inputs:1,outputs:1,value:JSON.stringify({text:'the cat',vocabulary:['<unk>','the','cat'],lowercase:true}),source:setup+`// Split words and punctuation, then look up IDs in the dictionary.
+  WordTokenizer: {label:'Word tokenizer',symbol:'a→ID',category:'Tokenization',inputs:1,outputs:1,value:JSON.stringify({text:'the cat',vocabulary:['<unk>','the','cat'],lowercase:true}),source:setup+`// Split words and punctuation, then look up IDs in the dictionary.
 state.tokens = text.match(/[\\p{L}\\p{N}]+|[^\\s\\p{L}\\p{N}]/gu) ?? [];
 state.ids = state.tokens.map(token => Math.max(0, config.vocabulary.indexOf(token)));
 emit(state.ids);
 await render();`,render:tokenRender},
-  SubwordTokenizer: {label:'Subword tokenizer',symbol:'a·b',category:'Examples',inputs:1,outputs:1,value:JSON.stringify({text:'dictionary',vocabulary:['<unk>','dict','ion','ary'],lowercase:true}),source:setup+`// Greedy longest-match pieces. This small demo does not train or implement BPE.
+  SubwordTokenizer: {label:'Subword tokenizer',symbol:'a·b',category:'Tokenization',inputs:1,outputs:1,value:JSON.stringify({text:'dictionary',vocabulary:['<unk>','dict','ion','ary'],lowercase:true}),source:setup+`// Greedy longest-match pieces. This small demo does not train or implement BPE.
 const pieces = config.vocabulary.slice(1).filter(piece => piece.trim()).sort((a,b) => b.length - a.length);
 const tokens = [], ids = [];
 for (let offset = 0; offset < text.length;) {
@@ -37,7 +37,7 @@ state.tokens = tokens;
 state.ids = ids;
 emit(ids);
 await render();`,render:tokenRender},
-  Embedding: {label:'Embedding lookup',symbol:'ID→X',category:'Examples',inputs:1,outputs:1,value:JSON.stringify({ids:[1,2],table:[[0,0],[1,0],[0,1]]}),source:`// Each token ID selects one row from the editable embedding table.
+  Embedding: {label:'Embedding lookup',symbol:'ID→X',category:'Transformers',inputs:1,outputs:1,value:JSON.stringify({ids:[1,2],table:[[0,0],[1,0],[0,1]]}),source:`// Each token ID selects one row from the editable embedding table.
 const config = JSON.parse(value);
 const ids = inputs.input1 ?? config.ids;
 const table = config.table;

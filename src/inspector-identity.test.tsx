@@ -36,13 +36,13 @@ it('matches palette icons and category trails, and highlights code after switchi
     await act(async()=>host.querySelector<HTMLButtonElement>('#panel-code [aria-label="Expand JavaScript source"]')!.click());
     expect(document.querySelector('.expanded-code-dialog .cm-syntax-keyword')).not.toBeNull();
     await act(async()=>document.querySelector<HTMLButtonElement>('.expanded-code-dialog [data-slot=dialog-close]')!.click());
-    await act(async()=>host.querySelector<HTMLButtonElement>('#library-tab-my-blocks')!.click());
-    const tokenizer=[...host.querySelectorAll<HTMLButtonElement>('#library-panel-my-blocks .palette-tile')].find(button=>button.textContent?.includes('Word tokenizer'))!;
+    await act(async()=>host.querySelector<HTMLButtonElement>('#library-tab-blocks')!.click());
+    const tokenizer=[...host.querySelectorAll<HTMLButtonElement>('#library-panel-blocks .palette-tile')].find(button=>button.textContent?.includes('Word tokenizer'))!;
     const symbol=tokenizer.querySelector('.palette-glyph')!.textContent;
     await act(async()=>tokenizer.click());
     expect(host.querySelector('.selection-icon')!.textContent).toBe(symbol);
-    expect(host.querySelector('.selection-heading>div>span')?.textContent).toBe('JavaScript > Module > Word tokenizer');
-    expect([...host.querySelectorAll('.block-type-trail')].at(-1)?.getAttribute('title')).toBe('JavaScript > Module > Word tokenizer');
+    expect(host.querySelector('.selection-heading>div>span')?.textContent).toBe('Tokenization > Word tokenizer');
+    expect([...host.querySelectorAll('.block-type-trail')].at(-1)?.getAttribute('title')).toBe('Tokenization > Word tokenizer');
     await act(async()=>{await new Promise(resolve=>requestAnimationFrame(resolve));});
   }finally{await act(async()=>root.unmount());host.remove();localStorage.clear();vi.unstubAllGlobals();}
 });

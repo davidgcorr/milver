@@ -1,3 +1,5 @@
+export { MathPlot } from './components/math-plot';
+export { math, calculus } from './calculus';
 import { describeValue, formatValue } from './value-renderer';
 import { isSignal, type Signal } from './runtime';
 import { stringifySignal, parseSignal } from './signal-json';

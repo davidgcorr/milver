@@ -10,6 +10,10 @@ export function blockPresentation(data: Pick<BlockData, 'kind' | 'recipe' | 'ope
     if (data.recipe && sourceGroup(data.recipe)) trail = [sourceGroup(data.recipe)!, recipe!.label];
     else if (recipe?.category === 'Operators') trail = ['Operators & functions', recipe.label];
     else if (recipe?.category === 'Sinks') trail = ['Sinks', recipe.label];
+    else if (recipe && ['Basic math','Algebra & calculus','Activations','Learning','Tokenization','Transformers'].includes(recipe.category)) trail = [recipe.category, recipe.label];
+    else if (data.recipe === 'LaTeX') trail = ['Math notation', recipe!.label];
+    else if (data.recipe === 'MatrixActivation') trail = ['Activations & probabilities', recipe!.label];
+    else if (recipe?.category === 'Examples' || data.recipe === 'Three.js') trail = ['Other',recipe!.label.replace(/ example$/, '')];
     else if (data.recipe === 'Iframe') trail = ['JavaScript', 'Iframe'];
     else if (data.recipe === 'WebAssembly') trail = ['JavaScript', 'WebAssembly'];
     else {

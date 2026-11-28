@@ -53,15 +53,17 @@ it('groups examples and saved blocks into collapsible sections without the old i
   await act(async()=>host.querySelector<HTMLButtonElement>('#library-tab-my-blocks')!.click());
   const panel=host.querySelector('#library-panel-my-blocks')!;
   expect(panel.querySelector('.library-intro')).toBeNull();
-  expect(panel.textContent).toContain('Counter');expect(panel.textContent).toContain('Trigger');
+  expect(panel.textContent).not.toContain('Counter');expect(panel.textContent).not.toContain('Trigger');
   const sources=host.querySelector('#library-panel-blocks')!;
-  expect(sources.textContent).not.toContain('Counter');expect(sources.textContent).not.toContain('Trigger');
+  expect(sources.textContent).toContain('Counter');expect(sources.textContent).toContain('Trigger');
   expect(sources.textContent).toContain('General viewer');expect(sources.textContent).toContain('Math viewer');
   const sections=[...panel.querySelectorAll<HTMLButtonElement>('.category-toggle')];
-  expect(sections.map(button=>button.textContent)).toEqual(['Block Examples','Saved Blocks','My Projects']);
-  expect(panel.querySelectorAll('.project-palette-card')).toHaveLength(6);
-  await act(async()=>sections[2].click());
-  expect(sections[2].getAttribute('aria-expanded')).toBe('false');
+  expect(sections.map(button=>button.textContent)).toEqual(['Saved Blocks','My Projects']);
+  expect(panel.querySelectorAll('.project-palette-card')).toHaveLength(0);
+  await act(async()=>host.querySelector<HTMLButtonElement>('#library-tab-examples')!.click());
+  expect(host.querySelectorAll('#library-panel-examples .project-palette-card')).toHaveLength(13);
+  await act(async()=>sections[1].click());
+  expect(sections[1].getAttribute('aria-expanded')).toBe('false');
 }));
 it('imports text and CSV sources through the inspector and reflects their settings in JSON',async()=>workspace(async host=>{
   const add=async(name:string)=>act(async()=>[...host.querySelectorAll<HTMLButtonElement>('#library-panel-blocks .palette-tile')].find(button=>button.title===`${name} · JavaScript`)!.click());
@@ -122,4 +124,47 @@ it('hides hierarchy for flat projects and places simulation controls in the bott
   await act(async()=>tools.querySelector<HTMLButtonElement>('[aria-label="Undo"]')!.click());
   expect(host.querySelector('[aria-label="Root canvas"]')).toBeNull();
   expect(host.querySelector('[aria-label="Simulation controls"]')).toBeNull();
+}));
+it('switches program modes without changing the graph, searches the active catalog, and remembers the toolkit',async()=>{
+  await workspace(async host=>{
+    const switchTo=async(label:string)=>{
+      await act(async()=>host.querySelector<HTMLButtonElement>('.mode-selector')!.click());
+      const option=[...document.querySelectorAll<HTMLButtonElement>('.mode-option')].find(button=>button.querySelector('strong')?.textContent===label)!;
+      await act(async()=>option.click());
+    };
+    await switchTo('Math');
+    const panel=host.querySelector('#library-panel-blocks')!;
+    expect(panel.textContent).toContain('Derivative');expect(panel.textContent).not.toContain('Softmax');
+    expect(host.querySelectorAll('.react-flow__node')).toHaveLength(1);
+    await switchTo('ML / AI');
+    expect(panel.textContent).toContain('Softmax');expect(panel.textContent).toContain('Word tokenizer');expect(panel.textContent).not.toContain('Derivative');
+    expect(host.querySelectorAll('.react-flow__node')).toHaveLength(1);
+    const search=host.querySelector<HTMLInputElement>('[aria-label="Search blocks"]')!;
+    const input=async(value:string)=>act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(search,value);search.dispatchEvent(new Event('input',{bubbles:true}));});
+    await input('attention');
+    expect(panel.querySelectorAll('.palette-tile')).toHaveLength(1);
+    expect(panel.querySelector('.palette-tile')!.textContent).toContain('Scaled attention');
+    await input('no-such-block');expect(panel.querySelector('[role="status"]')!.textContent).toContain('No matching blocks');
+    expect(localStorage.getItem('milver.block-mode.v1')).toBe('ml');
+  });
+  await workspace(async host=>{
+    expect(host.querySelector('.mode-selector')!.textContent).toContain('ML / AI');
+    expect(host.querySelectorAll('.react-flow__node')).toHaveLength(1);
+  });
+});
+it('opens a worked lesson from the current mode and can undo back to the original canvas',async()=>workspace(async host=>{
+  await act(async()=>host.querySelector<HTMLButtonElement>('.mode-selector')!.click());
+  await act(async()=>[...document.querySelectorAll<HTMLButtonElement>('.mode-option')].find(button=>button.querySelector('strong')?.textContent==='Math')!.click());
+  const blocks=host.querySelector('#library-panel-blocks')!;
+  expect(blocks.textContent).toContain('LaTeX');expect(blocks.textContent).not.toContain('Three.js');
+  await act(async()=>host.querySelector<HTMLButtonElement>('.open-mode-examples')!.click());
+  const examples=host.querySelector('#library-panel-examples')!;
+  expect(examples.querySelectorAll('.project-palette-card')).toHaveLength(4);
+  expect(examples.textContent).not.toContain('Train a linear model');
+  await act(async()=>examples.querySelector<HTMLButtonElement>('[aria-label="Open project 2. Area under a curve"]')!.click());
+  expect(host.querySelector<HTMLInputElement>('[aria-label="Project title"]')!.value).toBe('2. Area under a curve');
+  expect(host.querySelectorAll('.react-flow__node')).toHaveLength(3);
+  await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="Undo"]')!.click());
+  expect(host.querySelector<HTMLInputElement>('[aria-label="Project title"]')!.value).toBe('Workspace');
+  expect(host.querySelectorAll('.react-flow__node')).toHaveLength(1);
 }));

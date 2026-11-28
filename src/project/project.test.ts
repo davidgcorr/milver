@@ -215,3 +215,21 @@ it('loads the bundled TensorFlow module and keeps plain arrays usable by JS bloc
   expect(result.nodes[nodeKey([],'array-source')].outputs['out-0']).toEqual([[1,2],[3,4]]);
   await engine.dispose();l.dispose();
 });
+it('recomputes a pure code operation when a custom parameter changes',async()=>{
+  const code=makeNode('compute',{x:0,y:0},'parameter-code');
+  code.data.operation={type:'code',effect:'pure'};
+  code.data.value='';
+  code.data.propertyFields={gain:{type:'number',default:2}};
+  code.data.parameters={gain:2};
+  const project=diagram([code],[],[]);
+  const engine=new ProjectEngine({},[]);
+  engine.setCode(nodeKey([],code.id),{run:({parameters}:any)=>parameters.gain*3});
+  try{
+    let result=await engine.execute(compileProject(project));
+    expect(Object.values(result.nodes[nodeKey([],code.id)].outputs)[0]).toBe(6);
+    code.data.parameters.gain=5;
+    result=await engine.execute(compileProject(project));
+    expect(Object.values(result.nodes[nodeKey([],code.id)].outputs)[0]).toBe(15);
+    expect(result.nodes[nodeKey([],code.id)].cached).toBe(false);
+  }finally{await engine.dispose();}
+});

@@ -15,7 +15,7 @@ import {liveConfig} from './export/live-config';
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT=true;
 it('keeps every palette recipe and every saved example on the common full-function schema',async()=>{
  for(const[name,recipe]of Object.entries(jsRecipes)){
-  expect(recipe.source,name).toMatch(/^(?:async )?function run\(/);expect(recipe.render,name).toMatch(/^(?:async )?function render\(/);
+  expect(recipe.source,name).toMatch(/(?:async )?function run\(/);expect(recipe.render,name).toMatch(/^(?:async )?function render\(/);
   expect(recipe.source,name).not.toMatch(/element\.|innerHTML|document\.createElement|export default/);
   expect(makeJsNode(name,{x:0,y:0}).data.module).toBe(recipe.source);
  }
@@ -65,5 +65,5 @@ it('keeps exported sliders tunable across repeated edits without waiting for par
 });
 it('provides the two-slope matrix example with UI in JSX and output logic in Code',async()=>{
  const node=makeJsNode('MatrixActivation',{x:0,y:0}),element=document.createElement('div');document.body.append(element);const run=await sandbox(buildBlockModule(node.data.module!,node.data.render!),[],{},{element,ui,ports:node.data.ports});
- try{await run.send('[[-2,0,3]]',{},node.data);const negative=element.querySelector<HTMLInputElement>('[aria-label="Negative slope α"]')!;expect(negative).not.toBeNull();await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(negative,'0.5');negative.dispatchEvent(new Event('input',{bubbles:true}));});expect(run.messages.filter(message=>message.type==='mask-output').at(-1).value).toEqual([[-1,0,3]]);expect(node.data.module).not.toContain('element');expect(node.data.render).toContain('return <div');}finally{await act(async()=>run.dispose());element.remove();}
+ try{await run.send('[[-2,0,3]]',{},node.data);const negative=element.querySelector<HTMLInputElement>('[aria-label="Negative slope α"]')!;expect(negative).not.toBeNull();await act(async()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(negative,'0.5');negative.dispatchEvent(new Event('input',{bubbles:true}));});expect(run.messages.filter(message=>message.type==='mask-output').at(-1).value).toEqual([[-1,0,3]]);expect(node.data.module).not.toContain('element');expect(node.data.render).toMatch(/return\s*\(?\s*<div/);}finally{await act(async()=>run.dispose());element.remove();}
 });

@@ -66,7 +66,7 @@ it('round trips component functions, example libraries and input wiring without 
   const project=parseDiagram(projectJson);expect(parseDiagram(serializeDiagram(project))).toEqual(project);
   expect(project.modules?.some(module=>module.alias==='demo')).toBe(true);
   for(const name of ['MetricCard','ProgressRing','ActionButton','InputAppearance','Pulse','Toggle','LibraryBadge']) {
-    const node=makeJsNode(name,{x:0,y:0});expect(node.data.render).toMatch(/^function render\(/);expect(node.data.render).toContain('return <');
+    const node=makeJsNode(name,{x:0,y:0});expect(node.data.render).toMatch(/^function render\(/);expect(node.data.render).toMatch(/return\s*\(?\s*</);
   }
 });
 it('supports setState updaters and React effects with cleanup, without rerunning code for local UI edits',async()=>{

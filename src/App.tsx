@@ -1,4 +1,5 @@
-import { sourceGroups } from './source-groups';
+import { modeById } from './block-modes';
+import { ModeSelector } from './components/mode-selector';
 import { downloadBlob } from './export/download';
 import { exportProjectJson } from './export/json';
 import { activeModules } from './project/schema';
@@ -15,12 +16,8 @@ import { ProjectsDialog } from './components/projects-dialog';
 import { RoughContext } from './components/rough-shapes';
 import { stringifySignal } from './signal-json';
 import { copySelection, parseClipboard, pasteSelection, mergeClipboardLibraries, type BlockClipboard } from './clipboard';
-import forwardExample from '../examples/transformer-forward.json?raw';
-import attentionExample from '../examples/attention-step-by-step.json?raw';
-import dictionaryExample from '../examples/tokenization-dictionary.json?raw';
-import nanogptExample from '../examples/nanogpt-characters.json?raw';
-import interactiveExample from '../examples/interactive-blocks.json?raw';
-import iframeExample from '../examples/iframe-inputs.json?raw';
+import { exampleProjects } from './example-projects';
+import { ExamplesPanel } from './components/examples-panel';
 import { MyBlocks } from './components/my-blocks';
 import { ResizablePanel } from './components/resizable-panel';
 import { withMath } from './default-libraries';
@@ -95,7 +92,11 @@ function Editor() {
   const [document, setDocument] = useState(initial.document);
   const [path, setPath] = useState<string[]>([]);
   const [ui, setUI] = useState(loadUI);
-  const [libraryTab, setLibraryTab] = useState<'blocks' | 'my-blocks' | 'libraries'>('blocks');
+  const [blockMode, setBlockMode] = useState(() => { try { return modeById(localStorage.getItem('milver.block-mode.v1')); } catch { return modeById(null); } });
+  const [blockSearch, setBlockSearch] = useState('');
+  const libraryScrollRef = useRef<HTMLDivElement>(null);
+  const [libraryTab, setLibraryTab] = useState<'blocks' | 'examples' | 'my-blocks' | 'libraries'>('blocks');
+  useEffect(()=>{if(libraryScrollRef.current)libraryScrollRef.current.scrollTop=0;},[blockMode.id,libraryTab]);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [mode, setMode] = useState<'select' | 'pan'>('select');
   const [activePort, setActivePort] = useState<string | null>(null);
@@ -261,6 +262,20 @@ function Editor() {
     if (validConnection(connection)) editCanvas(c => ({ ...c, edges: addEdge({ ...connection, type: 'smoothstep' }, c.edges) }));
   };
   const availableTemplates = templates.filter(t => !['python', 'scope'].includes(t.kind)).filter(t => nested || t.kind !== 'inport' && t.kind !== 'outport');
+  const paletteCategories = [
+    ...blockMode.groups.map(group => ({
+      title:group.title,
+      items:group.recipes.filter(id=>jsRecipes[id]).map(recipe => {
+        const definition=jsRecipes[recipe];
+        return {...templates.find(t=>t.kind==='javascript')!,label:definition.label,symbol:definition.symbol,
+          inputs:definition.inputs,outputs:definition.outputs,description:`${definition.label} · JavaScript`,
+          explanation:definition.description ?? '',recipe};
+      }).concat(availableTemplates.filter(t=>group.title==='Sinks' && t.kind==='renderer').map(t=>({...t,explanation:t.description,recipe:''}))),
+    })),
+    {title:'Structure',items:availableTemplates.filter(t=>['subsystem','inport','outport'].includes(t.kind)).map(t=>({...t,explanation:t.description,recipe:''}))},
+  ].map(category=>({...category,items:category.items.filter(item=>
+    `${item.label} ${item.explanation} ${category.title}`.toLowerCase().includes(blockSearch.trim().toLowerCase())
+  )})).filter(category=>category.items.length);
   const addBlock = (kind: string, point?: { x: number; y: number }, recipe?: string) => {
     if (kind === 'module') { createProjectModule(); return; }
     if (!nested && (kind === 'inport' || kind === 'outport')) return;
@@ -443,7 +458,7 @@ function Editor() {
     getPath: () => pathRef.current,
     commit: candidate => { const next=validateProjectEdit(candidate);flushSync(()=>{snapshot();try{canvasAt(next,pathRef.current);}catch{goTo([]);}replace(next);}); },
     navigate: nextPath => { flushSync(()=>goTo(nextPath)); },
-    inspect: () => ({ path:pathRef.current, name:documentRef.current.name, selectedNodes:canvasAt(documentRef.current,pathRef.current).nodes.filter(node=>node.selected).map(node=>node.id), selectedEdges:canvasAt(documentRef.current,pathRef.current).edges.filter(edge=>edge.selected).map(edge=>edge.id), workspace:{...ui,mode,libraryTab,activePort,appearance:appearanceOpen,projects:projectsOpen,export:exportOpen,json:jsonOpen,help:helpOpen,mcp:mcpOpen}, preview, errors:maskErrors, history:{undo:history.past.length,redo:history.future.length}, runtime:{enabled:projectRuntime.enabled,live:projectRuntime.live,busy:projectRuntime.busy,error:projectRuntime.error} }),
+    inspect: () => ({ path:pathRef.current, name:documentRef.current.name, selectedNodes:canvasAt(documentRef.current,pathRef.current).nodes.filter(node=>node.selected).map(node=>node.id), selectedEdges:canvasAt(documentRef.current,pathRef.current).edges.filter(edge=>edge.selected).map(edge=>edge.id), workspace:{...ui,mode,blockMode:blockMode.id,libraryTab,activePort,appearance:appearanceOpen,projects:projectsOpen,export:exportOpen,json:jsonOpen,help:helpOpen,mcp:mcpOpen}, preview, errors:maskErrors, history:{undo:history.past.length,redo:history.future.length}, runtime:{enabled:projectRuntime.enabled,live:projectRuntime.live,busy:projectRuntime.busy,error:projectRuntime.error} }),
     select: (nodeIds,edgeIds) => { const current=canvasAt(documentRef.current,pathRef.current);if(nodeIds.some(id=>!current.nodes.some(node=>node.id===id))||edgeIds.some(id=>!current.edges.some(edge=>edge.id===id)))throw new Error('Selection IDs are not on the current canvas.');flushSync(()=>editCanvas(canvas=>({...canvas,nodes:canvas.nodes.map(node=>({...node,selected:nodeIds.includes(node.id)})),edges:canvas.edges.map(edge=>({...edge,selected:edgeIds.includes(edge.id)}))}),false)); },
     history: action => { flushSync(()=>action==='undo'?undo():redo()); },
     workspace: patch => {
@@ -473,7 +488,7 @@ function Editor() {
     const bridge=installBrowserMcp(adapter);return()=>bridge.dispose();
   },[]);
 
-  return <TooltipProvider delayDuration={250}><RoughContext.Provider value={{ enabled: theme.rough === true, roughness: theme.roughness ?? 1, radius: Math.max(0, theme.radius - 1) }}><ProjectContext.Provider value={{ myBlocks: document.myBlocks ?? [], saveBlock, insertSavedBlock, openProject: next => { snapshot(); goTo([]); replace(next); }, removeSavedBlock: id => { snapshot(); replace({ ...documentRef.current, myBlocks: documentRef.current.myBlocks?.filter(b => b.id !== id) }); }, moduleSources:document.moduleSources, modules: document.modules ?? [], catalog: projectRuntime.result?.catalog ?? [], values: projectValues, loadExample: example => { snapshot(); goTo([]); replace(parseDiagram(example === 'iframe' ? iframeExample : example === 'interactive' ? interactiveExample : example === 'nanogpt' ? nanogptExample : example === 'dictionary' ? dictionaryExample : example === 'attention' ? attentionExample : forwardExample)); }, createModule: createProjectModule, updateModule: updateProjectModule, removeModule: removeProjectModule, addBlock: addProjectBlock }}><PreviewContext.Provider value={{ values: preview, emit, setValue: setSourceValue, saveState: saveBlockState, setProperty: setCodeProperty, report: reportMask }}><FlowContext.Provider value={{ update: updateEdge, snapshot }}><BlockContext.Provider value={{ snapshot, enter, movePort, setHeader: (id, showHeader) => editCanvas(c => ({ ...c, nodes: c.nodes.map(n => n.id === id ? { ...n, data: { ...n.data, visuals: { ...n.data.visuals, showHeader } } } : n) })) }}><main className={`milver-workspace ${theme.rough ? 'rough-mode' : ''}`} aria-label="milver block diagram editor">
+  return <TooltipProvider delayDuration={250}><RoughContext.Provider value={{ enabled: theme.rough === true, roughness: theme.roughness ?? 1, radius: Math.max(0, theme.radius - 1) }}><ProjectContext.Provider value={{ myBlocks: document.myBlocks ?? [], saveBlock, insertSavedBlock, openProject: next => { snapshot(); goTo([]); replace(next); }, removeSavedBlock: id => { snapshot(); replace({ ...documentRef.current, myBlocks: documentRef.current.myBlocks?.filter(b => b.id !== id) }); }, moduleSources:document.moduleSources, modules: document.modules ?? [], catalog: projectRuntime.result?.catalog ?? [], values: projectValues, loadExample: id => { const example=exampleProjects.find(example=>example.id===(id ?? 'transformer')); if (!example) return; snapshot(); goTo([]); replace(parseDiagram(example.json)); if(window.innerWidth<700)setUI(u=>({...u,library:false})); setTimeout(()=>void flow.fitView({padding:0.25,maxZoom:1,duration:150}),50); }, createModule: createProjectModule, updateModule: updateProjectModule, removeModule: removeProjectModule, addBlock: addProjectBlock }}><PreviewContext.Provider value={{ values: preview, emit, setValue: setSourceValue, saveState: saveBlockState, setProperty: setCodeProperty, report: reportMask }}><FlowContext.Provider value={{ update: updateEdge, snapshot }}><BlockContext.Provider value={{ snapshot, enter, movePort, setHeader: (id, showHeader) => editCanvas(c => ({ ...c, nodes: c.nodes.map(n => n.id === id ? { ...n, data: { ...n.data, visuals: { ...n.data.visuals, showHeader } } } : n) })) }}><main className={`milver-workspace ${theme.rough ? 'rough-mode' : ''}`} aria-label="milver block diagram editor">
     <ReactFlow<BlockNode> style={{ background: canvasBackground(theme) }}
       nodes={nodes} edges={edges.map(e => ({ ...e, type: 'recipe', data: { route: e.type === 'default' ? 'bezier' : 'smoothstep', ...e.data } }))} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
       onConnect={connect} isValidConnection={validConnection} onDrop={onDrop}
@@ -496,7 +511,7 @@ function Editor() {
       {ui.minimap && <MiniMap className="diagram-minimap" nodeColor="var(--primary)" maskColor="var(--background)" maskStrokeColor="var(--border)" pannable zoomable ariaLabel="Diagram overview"/>}
     </ReactFlow>
 
-    <Card className="floating-island identity-island"><IconButton label={ui.library ? 'Collapse block library' : 'Open block library'} aria-expanded={ui.library} aria-controls="block-library" onClick={openLibrary}><Menu/></IconButton><span className="wordmark">milver<span>.</span></span><Separator orientation="vertical"/><span className="project-title-field"><span className="project-title-measure" aria-hidden="true">{document.name || 'Untitled project'}</span><Input id="diagram-name" className="project-title-input" aria-label="Project title" title="Project title" placeholder="Untitled project" value={document.name} onFocus={snapshot} onChange={e => replace({ ...documentRef.current, name: e.target.value })}/></span></Card>
+    <Card className="floating-island identity-island"><IconButton label={ui.library ? 'Collapse block library' : 'Open block library'} aria-expanded={ui.library} aria-controls="block-library" onClick={openLibrary}><Menu/></IconButton><span className="wordmark">milver<span>.</span></span><ModeSelector mode={blockMode} onChange={next => { setBlockMode(next); setBlockSearch(''); setLibraryTab('blocks'); setUI(u => ({ ...u, library:true })); try { localStorage.setItem('milver.block-mode.v1',next.id); } catch { /* Optional preference. */ } }}/><Separator orientation="vertical"/><span className="project-title-field"><span className="project-title-measure" aria-hidden="true">{document.name || 'Untitled project'}</span><Input id="diagram-name" className="project-title-input" aria-label="Project title" title="Project title" placeholder="Untitled project" value={document.name} onFocus={snapshot} onChange={e => replace({ ...documentRef.current, name: e.target.value })}/></span></Card>
 
     <Card className={`floating-island tools-island ${projectRuntime.enabled?'has-execution':''}`} role="toolbar" aria-label="Canvas tools">
       <IconButton label="Select (V)" aria-pressed={mode === 'select'} variant={mode === 'select' ? 'secondary' : 'ghost'} onClick={() => setMode('select')}><MousePointer2/></IconButton>
@@ -517,14 +532,14 @@ function Editor() {
     </Card>
 
     <Collapsible open={ui.library} className="left-panel-position" id="block-library"><CollapsibleContent><Card className="floating-panel library-panel" aria-label="Block library">
-      <div className="panel-scroll"><div className="inspector-tabs library-tabs" role="tablist" aria-label="Library panel">{(['blocks', 'my-blocks', 'libraries'] as const).map(t => <Button variant="ghost" size="sm" key={t} id={`library-tab-${t}`} role="tab" aria-controls={`library-panel-${t}`} aria-selected={libraryTab === t} onClick={() => setLibraryTab(t)}>{t === 'blocks' ? 'Blocks' : t === 'my-blocks' ? 'My Blocks' : 'Libraries'}{t === 'libraries' && <span className="tab-count">{document.modules?.length ?? 0}</span>}</Button>)}</div>
+      <div className="panel-scroll" ref={libraryScrollRef}><div className="inspector-tabs library-tabs" role="tablist" aria-label="Library panel">{(['blocks', 'examples', 'my-blocks', 'libraries'] as const).map(t => <Button variant="ghost" size="sm" key={t} id={`library-tab-${t}`} role="tab" aria-controls={`library-panel-${t}`} aria-selected={libraryTab === t} onClick={() => setLibraryTab(t)}>{t === 'blocks' ? 'Blocks' : t === 'examples' ? 'Examples' : t === 'my-blocks' ? 'My Blocks' : 'Libraries'}{t === 'libraries' && <span className="tab-count">{document.modules?.length ?? 0}</span>}</Button>)}</div>
       <div role="tabpanel" id="library-panel-libraries" aria-labelledby="library-tab-libraries" hidden={libraryTab !== 'libraries'}><ProjectModules/></div>
-      <div role="tabpanel" id="library-panel-my-blocks" aria-labelledby="library-tab-my-blocks" hidden={libraryTab !== 'my-blocks'}><MyBlocks addExample={recipe => addBlock('javascript', undefined, recipe)}/></div>
+      <div role="tabpanel" id="library-panel-my-blocks" aria-labelledby="library-tab-my-blocks" hidden={libraryTab !== 'my-blocks'}><MyBlocks/></div>
+      <div role="tabpanel" id="library-panel-examples" aria-labelledby="library-tab-examples" hidden={libraryTab !== 'examples'}><ExamplesPanel mode={blockMode}/></div>
       <div role="tabpanel" id="library-panel-blocks" aria-labelledby="library-tab-blocks" hidden={libraryTab !== 'blocks'}>
-        {[
-          ...[...sourceGroups.map(group=>group.title), 'Operators & functions', 'JavaScript', 'Sinks'].map(title => ({ title, items: Object.entries(jsRecipes).filter(([name, t]) => sourceGroups.some(group=>group.title===title) ? sourceGroups.find(group=>group.title===title)!.recipes.includes(name) : title === 'Operators & functions' ? t.category === 'Operators' : title === 'Sinks' ? t.category === 'Sinks' && name !== 'MathView' : ['DOM', 'WebAssembly', 'Iframe'].includes(name)).map(([recipe, t]) => ({ ...templates.find(t => t.kind === 'javascript')!, label: t.label, symbol: t.symbol, inputs: t.inputs, outputs: t.outputs, description: `${t.label} · JavaScript`, recipe })).concat(availableTemplates.filter(t => title === 'Sinks' ? t.kind === 'renderer' : false).map(t => ({ ...t, recipe: '' }))) })),
-          { title: 'Structure', items: availableTemplates.filter(t => ['subsystem', 'inport', 'outport'].includes(t.kind)).map(t => ({ ...t, recipe: '' })) },
-        ].map(category => <Collapsible key={category.title} defaultOpen className="library-category"><CollapsibleTrigger asChild><Button variant="ghost" size="sm" className="category-toggle"><ChevronDown/><span>{category.title}</span></Button></CollapsibleTrigger><CollapsibleContent><div className="palette-grid">{category.items.map(t => <Button key={t.recipe || t.kind} variant="ghost" className="palette-tile" draggable onDragStart={e => { e.dataTransfer.setData('application/milver', t.kind); e.dataTransfer.setData('application/milver-recipe', t.recipe); e.dataTransfer.effectAllowed = 'copy'; }} onClick={() => addBlock(t.kind, undefined, t.recipe)} title={t.description}><PaletteGlyph id={t.recipe || t.kind} data={{kind:t.kind,recipe:t.recipe}} input={t.inputs>0} output={t.outputs>0}/><span>{t.label}</span></Button>)}</div>{!category.items.length && <p className="category-empty">No blocks yet</p>}</CollapsibleContent></Collapsible>)}
+        <div className="mode-library-heading"><strong>{blockMode.label}</strong><p>{blockMode.description}</p><Input aria-label="Search blocks" placeholder="Search blocks…" value={blockSearch} onChange={event=>setBlockSearch(event.target.value)}/><small>Select a block to inspect its code and logic.</small><Button variant="outline" size="sm" className="open-mode-examples" onClick={()=>setLibraryTab('examples')}>Open {blockMode.label === 'All blocks' ? 'worked' : blockMode.label} examples</Button></div>
+        {paletteCategories.map(category => <Collapsible key={category.title} defaultOpen className="library-category"><CollapsibleTrigger asChild><Button variant="ghost" size="sm" className="category-toggle"><ChevronDown/><span>{category.title}</span></Button></CollapsibleTrigger><CollapsibleContent><div className="palette-grid">{category.items.map(t => <Button key={t.recipe || t.kind} variant="ghost" className="palette-tile" draggable onDragStart={e => { e.dataTransfer.setData('application/milver', t.kind); e.dataTransfer.setData('application/milver-recipe', t.recipe); e.dataTransfer.effectAllowed = 'copy'; }} onClick={() => addBlock(t.kind, undefined, t.recipe)} title={t.description} aria-description={t.explanation || undefined}><PaletteGlyph id={t.recipe || t.kind} data={{kind:t.kind,recipe:t.recipe}} input={t.inputs>0} output={t.outputs>0}/><span>{t.label}</span></Button>)}</div>{!category.items.length && <p className="category-empty">No blocks yet</p>}</CollapsibleContent></Collapsible>)}
+        {!paletteCategories.length && <p className="no-results" role="status">No matching blocks. Try another search or mode.</p>}
       </div></div>
     </Card></CollapsibleContent></Collapsible>
 

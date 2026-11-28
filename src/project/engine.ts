@@ -120,7 +120,7 @@ export class ProjectEngine {
         for (const [port, link] of Object.entries(node.aliases)) { const source = await visit(link.node); if (source.status === 'error' || source.status === 'blocked') throw new Error('Upstream block failed.'); if (!Object.hasOwn(source.outputs, link.port)) throw new Error('Upstream block has not executed.'); aliasOutputs[port] = source.outputs[link.port]; aliasEvents[port] = source.events[link.port] ?? 0; }
         began = performance.now();
         const operation = node.data.operation;
-        const signature = JSON.stringify([node.data.value, Object.entries(inputs).map(([k, v]) => [k, this.identity(v), inputEvents[k]]), Object.entries(aliasOutputs).map(([k, v]) => [k, this.identity(v)]), external[id]?.values, external[id]?.events, ['Clock','Counter'].includes(node.data.recipe ?? '') ? Math.floor((Date.now() - this.clockStart) / Math.max(16, Number(node.data.value) || 1000)) : null], signalReplacer);
+        const signature = JSON.stringify([node.data.value, node.data.parameters, node.data.propertyFields, Object.entries(inputs).map(([k, v]) => [k, this.identity(v), inputEvents[k]]), Object.entries(aliasOutputs).map(([k, v]) => [k, this.identity(v)]), external[id]?.values, external[id]?.events, ['Clock','Counter'].includes(node.data.recipe ?? '') ? Math.floor((Date.now() - this.clockStart) / Math.max(16, Number(node.data.value) || 1000)) : null], signalReplacer);
         const previous = this.cache.get(id);
         const hasTrigger = !!node.inputs.trigger;
         const initialEvent = (inputEvents.trigger ?? 0) > 0 || ![undefined, null, false, 0].includes(inputs.trigger as never);
@@ -157,8 +157,9 @@ export class ProjectEngine {
     if (data.operation) {
       const op = data.operation;
       const module = this.modules[nodeModuleAlias(node, this.catalog)];
-      const parameters = data.value.trim() ? JSON.parse(data.value) : null;
-      const defaults = Array.isArray(parameters) ? parameters : [];
+      const legacyParameters = data.value.trim() ? JSON.parse(data.value) : null;
+      const parameters = data.propertyFields || data.parameters ? { ...Object.fromEntries(Object.entries(data.propertyFields ?? {}).map(([name,field])=>[name,field.default])),...data.parameters } : legacyParameters;
+      const defaults = Array.isArray(legacyParameters) ? legacyParameters : [];
       const args = data.ports.filter(p => p.type === 'input' && !['object', 'trigger'].includes(p.id)).map((p, i) => p.id in inputs ? inputs[p.id] : defaults[i]);
       let result: unknown;
       if (op.type === 'export') { if (!module || !Object.hasOwn(module, op.exportName!)) throw new Error('Module export is unavailable.'); result = module[op.exportName!]; }

@@ -35,7 +35,7 @@ async function flush() {
  try { while(pending) {
    const next=pending;pending=null;
    const inputKey=JSON.stringify([next.inputs,next.value,next.color,next.background,next.block], wireReplacer);
-   const stateChanged=next.state&&JSON.stringify(next.state,wireReplacer)!==JSON.stringify(stateTarget,wireReplacer);
+   const stateChanged=next.state&&(!validSignal(stateTarget)||JSON.stringify(next.state,wireReplacer)!==JSON.stringify(stateTarget,wireReplacer));
    if(lastInput===inputKey&&!stateChanged&&current)continue;
    if(stateChanged){for(const key of Object.keys(stateTarget))delete stateTarget[key];Object.assign(stateTarget,next.state);}
    lastInput=inputKey;

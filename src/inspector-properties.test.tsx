@@ -40,3 +40,32 @@ it('edits typed custom controls without locking them', async () => {
     await input('Gain', '11'); expect(node.data.parameters!.gain).toBe(6);
   } finally { await act(async () => root.unmount()); host.remove(); }
 });
+it('supports more than 64 parameters and preserves structured JSON values',()=>{
+  const node=makeNode('javascript',{x:0,y:0});
+  for(let i=0;i<130;i++)Object.assign(node.data,defineInspectorProperty(node.data,`p${i}`,{type:'number',default:i}));
+  Object.assign(node.data,defineInspectorProperty(node.data,'weights',{type:'json',default:[[1,2],[3,4]]}));
+  const diagram={version:1 as const,name:'Large parameter schema',nodes:[node],edges:[],viewport:{x:0,y:0,zoom:1}};
+  const restored=parseDiagram(serializeDiagram(diagram)).nodes[0].data;
+  expect(Object.keys(restored.propertyFields!)).toHaveLength(131);
+  expect(restored.parameters!.weights).toEqual([[1,2],[3,4]]);
+});
+it('adds, edits, and removes a field from the properties panel',async()=>{
+  let node=makeNode('javascript',{x:0,y:0});
+  const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
+  function View(){const[data,setData]=useState(node.data);node={...node,data};return createElement(InspectorProperties,{data,update:patch=>setData(previous=>({...previous,...patch}))});}
+  const input=async(label:string,value:string)=>act(async()=>{const element=host.querySelector<HTMLInputElement>(`[aria-label="${label}"]`)!;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(element,value);element.dispatchEvent(new Event('input',{bubbles:true}));});
+  try{
+    await act(async()=>root.render(createElement(View)));
+    await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="Add parameter"]')!.click());
+    await input('Parameter name','learningRate');await input('Parameter label','Learning rate');await input('Parameter default','0.05');await input('Parameter minimum','0');
+    await act(async()=>[...host.querySelectorAll<HTMLButtonElement>('button')].find(button=>button.textContent==='Save parameter')!.click());
+    expect(node.data.parameters!.learningRate).toBe(0.05);
+    await input('Learning rate','0.1');expect(node.data.parameters!.learningRate).toBe(0.1);
+    await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="Edit parameter learningRate"]')!.click());
+    await input('Parameter label','Step size');
+    await act(async()=>[...host.querySelectorAll<HTMLButtonElement>('button')].find(button=>button.textContent==='Save parameter')!.click());
+    expect(node.data.propertyFields!.learningRate.label).toBe('Step size');expect(node.data.parameters!.learningRate).toBe(0.1);
+    await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="Remove parameter learningRate"]')!.click());
+    expect(node.data.parameters).toEqual({});expect(node.data.propertyFields).toEqual({});
+  }finally{await act(async()=>root.unmount());host.remove();}
+});

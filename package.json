@@ -4,15 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node scripts/releases/version.mjs && node scripts/build-project-runtime.mjs && vite --host 127.0.0.1",
-    "build": "node scripts/releases/version.mjs && tsc -b && node scripts/build-project-runtime.mjs && vite build",
+    "dev": "node scripts/format-prepared-code.mjs && node scripts/releases/version.mjs && node scripts/build-project-runtime.mjs && vite --host 127.0.0.1",
+    "build": "node scripts/format-prepared-code.mjs && node scripts/releases/version.mjs && tsc -b && node scripts/build-project-runtime.mjs && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
-    "pretest": "node scripts/build-project-runtime.mjs",
+    "pretest": "node scripts/format-prepared-code.mjs && node scripts/build-project-runtime.mjs",
     "outputs": "node scripts/releases/generate.mjs",
     "outputs:current": "node scripts/releases/generate.mjs --current",
     "test:releases": "node --test scripts/releases/*.check.mjs",
-    "test:capture": "node scripts/check-live-capture.mjs"
+    "test:capture": "node scripts/check-live-capture.mjs",
+    "format:blocks": "node scripts/format-prepared-code.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",
@@ -30,9 +31,12 @@
     "clsx": "^2.1.1",
     "codemirror": "^6.0.2",
     "es-module-lexer": "2.3.2",
+    "function-plot": "^1.26.0",
     "gifenc": "^1.0.3",
     "katex": "^0.19.1",
     "lucide-react": "^0.468.0",
+    "mathjs": "^15.3.0",
+    "prettier": "^3.10.1",
     "radix-ui": "^1.8.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

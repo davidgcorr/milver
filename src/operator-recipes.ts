@@ -5,6 +5,23 @@ export const numericRender = `function render({ state }) {
   return <MathValue value={state.result} fontSize={fontSize} precision={precision}/>;
 }`;
 
+// Plain-language contracts travel with inserted blocks and appear in Code help.
+const explanations: Record<string,string> = {
+  MatMul: 'Cᵢⱼ = Σₖ AᵢₖBₖⱼ. Each result is a row-column dot product; inner dimensions must match.',
+  Add: 'A + B, element by element; A scalar or compatible trailing dimensions broadcast across the other tensor.',
+  Multiply: 'A × B, element by element with broadcasting. Use Matrix multiply for a matrix product.',
+  Dot: 'a · b = Σᵢ aᵢbᵢ. Multiply corresponding vector entries, then sum them.',
+  Cross: 'a × b = [a₂b₃−a₃b₂, a₃b₁−a₁b₃, a₁b₂−a₂b₁]. Requires two 3D vectors.',
+  Transpose: 'Reverse the tensor axis order. For a matrix, rows become columns: result[j][i] = A[i][j].',
+  Softmax: 'pᵢ = exp(xᵢ − max(x)) / Σⱼ exp(xⱼ − max(x)). Normalize along the last axis; subtracting the maximum prevents overflow.',
+  GELU: 'GELU(x) ≈ 0.5x · (1 + tanh(√(2/π) · (x + 0.044715x³))). Apply this approximation to each tensor entry.',
+  LayerNorm: 'y = (x − mean(x)) / √(variance(x) + epsilon), along the last axis. This prototype omits learned scale and bias.',
+  Reshape: 'Rearrange the same flattened values into the configured shape. The number of elements must stay the same.',
+  TensorContract: 'Sum products over the last axis of A and the first axis of B. All remaining axes form the result shape.',
+  Attention: 'Attention(Q,K,V) = softmax(QKᵀ / √dₖ)V. Compare queries with keys, scale scores, optionally mask future positions, normalize each row, then mix value rows. A single attention head; no training or dropout.',
+  Linear: 'Y = XW + b. Multiply features by the weight matrix, then broadcast the bias over rows.',
+};
+
 const definitions = [
   ['MatMul', 'Matrix multiply', 'AB', 'matmul', 2, { a: [[1,2],[3,4]], b: [[1],[2]] }],
   ['Add', 'Add / residual', '+', 'add', 2, { a: [[1,2]], b: [[3,4]] }],
@@ -26,16 +43,14 @@ const baseOperatorRecipes = Object.fromEntries(definitions.map(([id, label, symb
   if (fn === 'reshape') args.push('config.shape');
   if (fn === 'attention') args.push('config.causal ?? false');
   const calculation = fn === 'linear' ? `modules.tensorMath.add(modules.tensorMath.matmul(${args[0]}, ${args[1]}), ${args[2]})` : `modules.tensorMath.${fn}(${args.join(', ')})`;
-  return [id, { label, symbol, category: 'Operators', inputs: count, outputs: 1, value: JSON.stringify(defaults), source: `await modules.tensorMath.ready;\n// Inputs override the example defaults stored in Parameter.\nconst config = JSON.parse(value);\nif (!modules.tensorMath) throw new Error('Import the math library from Libraries.');\nstate.result = ${calculation};\nemit(state.result);\nawait render();`, render: numericRender }];
+  return [id, { label, symbol, description: explanations[id], category: 'Operators', inputs: count, outputs: 1, value: JSON.stringify(defaults), source: `// ${explanations[id]}\nawait modules.tensorMath.ready;\n// Inputs override the example defaults stored in Parameter.\nconst config = JSON.parse(value);\nif (!modules.tensorMath) throw new Error('Import the math library from Libraries.');\nreturn ${calculation};`, render: numericRender }];
 }));
 export const operatorRecipes = {
   ...baseOperatorRecipes,
-  Gain: { label: 'Gain', symbol: 'K', category: 'Operators', inputs: 1, outputs: 1, value: '2', source: `await modules.tensorMath.ready;
+  Gain: { description:'y = gain × input. Multiply each scalar or tensor element by the configured gain.', label: 'Gain', symbol: 'K', category: 'Operators', inputs: 1, outputs: 1, value: '2', source: `await modules.tensorMath.ready;
 const gain = modules.tensorMath.parse(value);
 if (typeof gain !== 'number') throw new Error('Enter a numeric gain.');
-state.result = modules.tensorMath.multiply(inputs.input1 ?? 0, gain);
-emit(state.result);
-await render();`, render: numericRender },
+return modules.tensorMath.multiply(inputs.input1 ?? 0, gain);`, render: numericRender },
 };
 export const sinkRecipes = {
   GeneralView: { label: 'General viewer', symbol: '{}', category: 'Sinks', inputs: 1, outputs: 0, value: '', source: `// Inspect any JSON-compatible JavaScript value, including project object previews.
@@ -48,9 +63,38 @@ const type = value === null ? 'null' : Array.isArray(value) ? 'Array · ' + valu
 const formatted = JSON.stringify(value, (_key, item) => typeof item === 'number' && !Number.isFinite(item) ? String(item) : item, 2);
 return <div style={{padding:12,width:'100%',height:'100%',boxSizing:'border-box',overflow:'auto',fontFamily:'ui-monospace,monospace'}}>
   <div style={{fontSize:10,color:'#737373',marginBottom:8}}>{type}</div>
-  <pre style={{fontSize,margin:0,whiteSpace:'pre-wrap',overflowWrap:'anywhere',textAlign:'left'}}>{formatted ?? 'undefined'}</pre>
+  <pre style={{fontSize,color:'inherit',margin:0,whiteSpace:'pre-wrap',overflowWrap:'anywhere',textAlign:'left'}}>{formatted ?? 'undefined'}</pre>
 </div>;` },
   MathView: { label: 'Math viewer', symbol: '▦', category: 'Sinks', inputs: 1, outputs: 0, value: '', source: `state.result = inputs.input1;\nawait render();`, render: numericRender },
-  LineGraph: { label: 'Line graph', symbol: '⌁', category: 'Sinks', inputs: 1, outputs: 0, value: '', source: `// Feed a numeric vector, or stream scalar samples (the last 128 are saved).\nconst input = inputs.input1;\nif (Array.isArray(input)) {\n  if (!input.every(Number.isFinite)) throw new Error('Line graph expects a numeric vector.');\n  state.samples = input.slice(-128);\n} else if (typeof input === 'number' && Number.isFinite(input)) {\n  state.samples = [...(state.samples ?? []), input].slice(-128);\n} else state.samples ??= [];\nawait render();`, render: `// state.samples: up to 128 values. Tune dimensions, color or scaling below.\nconst values = state.samples;\nif (!values.length) return <div style={{color:'#737373'}}>Connect a vector or numeric signal</div>;\nconst min = Math.min(...values), max = Math.max(...values);\nconst y = v => 95 - (v - min) / (max - min || 1) * 75;\nconst points = values.map((v, i) => [20 + i / Math.max(1, values.length - 1) * 220, y(v)].join(',')).join(' ');\nreturn <svg viewBox="0 0 260 120" width="100%" role="img" aria-label="Line graph">\n  <path d="M20 10V100H245" fill="none" stroke="#d4d4d4"/>\n  <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2"/>\n  <text x="24" y="115" fontSize="9" fill="#737373">{values.length} samples · {min.toFixed(2)} — {max.toFixed(2)}</text>\n</svg>;` },
-  ScatterPlot: { label: 'Scatter plot', symbol: '⠿', category: 'Sinks', inputs: 1, outputs: 0, value: '', source: `// Connect [[x, y], ...] pairs; up to 256 points are displayed.\nconst points = inputs.input1;\nif (points != null && (!Array.isArray(points) || !points.every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)))) throw new Error('Scatter plot expects [[x, y], ...].');\nstate.points = (points ?? []).slice(0, 256);\nawait render();`, render: `// state.points: [[x, y], ...]. Tune radius, color or axes here.\nconst points = state.points;\nif (!points.length) return <div style={{color:'#737373'}}>Connect [x, y] pairs</div>;\nconst xs = points.map(p => p[0]), ys = points.map(p => p[1]);\nconst xmin = Math.min(...xs), xmax = Math.max(...xs), ymin = Math.min(...ys), ymax = Math.max(...ys);\nreturn <svg viewBox="0 0 260 130" width="100%" role="img" aria-label="Scatter plot">\n  <path d="M20 10V110H245" fill="none" stroke="#d4d4d4"/>\n  {points.map(([x,y],i) => <circle key={i} cx={20 + (x-xmin)/(xmax-xmin || 1)*220} cy={105 - (y-ymin)/(ymax-ymin || 1)*90} r="3" fill="currentColor" opacity="0.7"/>)}\n</svg>;` },
+  LineGraph: {
+    label: 'Line graph', symbol: '⌁', category: 'Sinks', inputs: 1, outputs: 0, value: '',
+    source: `// Accept a numeric vector or retain the latest scalar samples.
+const input = inputs.input1;
+if (Array.isArray(input)) {
+  if (!input.every(Number.isFinite)) throw new Error('Line graph expects a numeric vector.');
+  state.samples = input.slice(-128);
+} else if (typeof input === 'number' && Number.isFinite(input)) {
+  state.samples = [...(state.samples ?? []), input].slice(-128);
+} else {
+  state.samples ??= [];
+}`,
+    render: `function render({ state }) {
+  if (!state.samples.length) return <span>Connect a vector or numeric signal</span>;
+  const points = state.samples.map((value, index) => [index, value]);
+  return <MathPlot points={points} label="Line graph" />;
+}`,
+  },
+  ScatterPlot: {
+    label: 'Scatter plot', symbol: '⠿', category: 'Sinks', inputs: 1, outputs: 0, value: '',
+    source: `// Each point is an [x, y] pair. Plotting stays in Render.
+const points = inputs.input1;
+if (points != null && (!Array.isArray(points) || !points.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)))) {
+  throw new Error('Scatter plot expects [[x, y], ...].');
+}
+state.points = (points ?? []).slice(0, 256);`,
+    render: `function render({ state }) {
+  if (!state.points.length) return <span>Connect [x, y] pairs</span>;
+  return <MathPlot points={state.points} scatter label="Scatter plot" />;
+}`,
+  },
 };

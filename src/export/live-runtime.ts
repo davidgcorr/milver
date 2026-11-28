@@ -1,3 +1,5 @@
+import { defineInspectorProperty } from '../inspector-properties';
+import type { BlockData } from '../model';
 import {moduleDocument,type ModuleOptions} from '../components/module-document';
 import {runtimeDocument} from '../project/sandbox';
 import {isSignal,signalsEqual,type Signal} from '../runtime';
@@ -38,6 +40,16 @@ export function mountExport(config:ExportRuntimeConfig){
   if(message.type==='mask-error'){external[d.id]={values:Object.fromEntries((d.options.ports??[]).filter(port=>port.type==='output').map(port=>[port.id,null]))};schedule();}
   if(message.type==='mask-value'&&typeof message.value==='string'&&message.value.length<=100000&&message.value!==d.value){d.value=message.value;d.block.value=message.value;const node=config.plan.nodes.find(node=>node.id===d.id);if(node)node.data.value=message.value;send(record);schedule();}
   if(message.type==='mask-state'&&isSignal(message.state)&&message.state&&typeof message.state==='object'&&!Array.isArray(message.state))d.options.state=message.state;
+  if(message.type==='mask-property' && typeof message.path==='string' && message.path.startsWith('propertyFields.')) {
+   try {
+    const patch=defineInspectorProperty(d.block as BlockData,message.path.slice(15),message.value);
+    if(signalsEqual(d.block.propertyFields,patch.propertyFields) && signalsEqual(d.block.parameters,patch.parameters))return;
+    Object.assign(d.block,patch);
+    const node=config.plan.nodes.find(node=>node.id===d.id);
+    if(node)Object.assign(node.data,patch);
+    send(record);schedule();
+   } catch { /* Invalid declarations cannot mutate the exported document. */ }
+  }
   if(message.type==='mask-property'&&config.controlledPaths.includes(message.path)&&isSignal(message.value)){
    const path=message.path as string,value=message.value;
    const limits:Record<string,[number,number]>={width:[120,2000],height:[90,2000],'visuals.opacity':[0,1],'visuals.radius':[0,60],'visuals.shadow':[0,40],'visuals.strokeWidth':[0,12]};

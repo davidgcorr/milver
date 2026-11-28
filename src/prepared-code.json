@@ -1,0 +1,692 @@
+{
+  "MatMul": {
+    "source": {
+      "hash": "68a3eacd",
+      "code": "async function run() {\n  // Cᵢⱼ = Σₖ AᵢₖBₖⱼ. Each result is a row-column dot product; inner dimensions must match.\n  await modules.tensorMath.ready;\n  // Inputs override the example defaults stored in Parameter.\n  const config = JSON.parse(value);\n  if (!modules.tensorMath) throw new Error('Import the math library from Libraries.');\n  return modules.tensorMath.matmul(\n    inputs.input1 ?? config.a,\n    inputs.input2 ?? config.b,\n  );\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Add": {
+    "source": {
+      "hash": "f68400bd",
+      "code": "async function run() {\n  // A + B, element by element; A scalar or compatible trailing dimensions broadcast across the other tensor.\n  await modules.tensorMath.ready;\n  // Inputs override the example defaults stored in Parameter.\n  const config = JSON.parse(value);\n  if (!modules.tensorMath) throw new Error('Import the math library from Libraries.');\n  return modules.tensorMath.add(inputs.input1 ?? config.a, inputs.input2 ?? config.b);\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Multiply": {
+    "source": {
+      "hash": "cd263d0d",
+      "code": "async function run() {\n  // A × B, element by element with broadcasting. Use Matrix multiply for a matrix product.\n  await modules.tensorMath.ready;\n  // Inputs override the example defaults stored in Parameter.\n  const config = JSON.parse(value);\n  if (!modules.tensorMath) throw new Error('Import the math library from Libraries.');\n  return modules.tensorMath.multiply(\n    inputs.input1 ?? config.a,\n    inputs.input2 ?? config.b,\n  );\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Dot": {
+    "source": {
+      "hash": "e69c3ef9",
+      "code": "async function run() {\n  // a · b = Σᵢ aᵢbᵢ. Multiply corresponding vector entries, then sum them.\n  await modules.tensorMath.ready;\n  // Inputs override the example defaults stored in Parameter.\n  const config = JSON.parse(value);\n  if (!modules.tensorMath) throw new Error('Import the math library from Libraries.');\n  return modules.tensorMath.dot(inputs.input1 ?? config.a, inputs.input2 ?? config.b);\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Cross": {
+    "source": {
+      "hash": "f9159241",
+      "code": "async function run() {\n  // a × b = [a₂b₃−a₃b₂, a₃b₁−a₁b₃, a₁b₂−a₂b₁]. Requires two 3D vectors.\n  await modules.tensorMath.ready;\n  // Inputs override the example defaults stored in Parameter.\n  const config = JSON.parse(value);\n  if (!modules.tensorMath) throw new Error('Import the math library from Libraries.');\n  return modules.tensorMath.cross(inputs.input1 ?? config.a, inputs.input2 ?? config.b);\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Transpose": {
+    "source": {
+      "hash": "7b647c1f",
+      "code": "async function run() {\n  // Reverse the tensor axis order. For a matrix, rows become columns: result[j][i] = A[i][j].\n  await modules.tensorMath.ready;\n  // Inputs override the example defaults stored in Parameter.\n  const config = JSON.parse(value);\n  if (!modules.tensorMath) throw new Error('Import the math library from Libraries.');\n  return modules.tensorMath.transpose(inputs.input1 ?? config.a);\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Softmax": {
+    "source": {
+      "hash": "93b920f2",
+      "code": "async function run() {\n  // pᵢ = exp(xᵢ − max(x)) / Σⱼ exp(xⱼ − max(x)). Normalize along the last axis; subtracting the maximum prevents overflow.\n  await modules.tensorMath.ready;\n  // Inputs override the example defaults stored in Parameter.\n  const config = JSON.parse(value);\n  if (!modules.tensorMath) throw new Error('Import the math library from Libraries.');\n  return modules.tensorMath.softmax(inputs.input1 ?? config.a);\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "GELU": {
+    "source": {
+      "hash": "174764d",
+      "code": "async function run() {\n  // GELU(x) ≈ 0.5x · (1 + tanh(√(2/π) · (x + 0.044715x³))). Apply this approximation to each tensor entry.\n  await modules.tensorMath.ready;\n  // Inputs override the example defaults stored in Parameter.\n  const config = JSON.parse(value);\n  if (!modules.tensorMath) throw new Error('Import the math library from Libraries.');\n  return modules.tensorMath.gelu(inputs.input1 ?? config.a);\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "LayerNorm": {
+    "source": {
+      "hash": "29732b6b",
+      "code": "async function run() {\n  // y = (x − mean(x)) / √(variance(x) + epsilon), along the last axis. This prototype omits learned scale and bias.\n  await modules.tensorMath.ready;\n  // Inputs override the example defaults stored in Parameter.\n  const config = JSON.parse(value);\n  if (!modules.tensorMath) throw new Error('Import the math library from Libraries.');\n  return modules.tensorMath.layerNorm(\n    inputs.input1 ?? config.a,\n    config.epsilon ?? 1e-5,\n  );\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Reshape": {
+    "source": {
+      "hash": "b7f15e3",
+      "code": "async function run() {\n  // Rearrange the same flattened values into the configured shape. The number of elements must stay the same.\n  await modules.tensorMath.ready;\n  // Inputs override the example defaults stored in Parameter.\n  const config = JSON.parse(value);\n  if (!modules.tensorMath) throw new Error('Import the math library from Libraries.');\n  return modules.tensorMath.reshape(inputs.input1 ?? config.a, config.shape);\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "TensorContract": {
+    "source": {
+      "hash": "d479f8ea",
+      "code": "async function run() {\n  // Sum products over the last axis of A and the first axis of B. All remaining axes form the result shape.\n  await modules.tensorMath.ready;\n  // Inputs override the example defaults stored in Parameter.\n  const config = JSON.parse(value);\n  if (!modules.tensorMath) throw new Error('Import the math library from Libraries.');\n  return modules.tensorMath.tensorContract(\n    inputs.input1 ?? config.a,\n    inputs.input2 ?? config.b,\n  );\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Attention": {
+    "source": {
+      "hash": "ce657aa",
+      "code": "async function run() {\n  // Attention(Q,K,V) = softmax(QKᵀ / √dₖ)V. Compare queries with keys, scale scores, optionally mask future positions, normalize each row, then mix value rows. A single attention head; no training or dropout.\n  await modules.tensorMath.ready;\n  // Inputs override the example defaults stored in Parameter.\n  const config = JSON.parse(value);\n  if (!modules.tensorMath) throw new Error('Import the math library from Libraries.');\n  return modules.tensorMath.attention(\n    inputs.input1 ?? config.a,\n    inputs.input2 ?? config.b,\n    inputs.input3 ?? config.c,\n    config.causal ?? false,\n  );\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Linear": {
+    "source": {
+      "hash": "2d8efa93",
+      "code": "async function run() {\n  // Y = XW + b. Multiply features by the weight matrix, then broadcast the bias over rows.\n  await modules.tensorMath.ready;\n  // Inputs override the example defaults stored in Parameter.\n  const config = JSON.parse(value);\n  if (!modules.tensorMath) throw new Error('Import the math library from Libraries.');\n  return modules.tensorMath.add(\n    modules.tensorMath.matmul(inputs.input1 ?? config.a, inputs.input2 ?? config.b),\n    inputs.input3 ?? config.c,\n  );\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Gain": {
+    "source": {
+      "hash": "a7360af6",
+      "code": "async function run() {\n  await modules.tensorMath.ready;\n  const gain = modules.tensorMath.parse(value);\n  if (typeof gain !== 'number') throw new Error('Enter a numeric gain.');\n  return modules.tensorMath.multiply(inputs.input1 ?? 0, gain);\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "GeneralView": {
+    "source": {
+      "hash": "e05da917",
+      "code": "async function run() {\n  // Inspect any JSON-compatible JavaScript value, including project object previews.\n  state.result = inputs.input1 ?? null;\n  await render();\n}"
+    },
+    "render": {
+      "hash": "8dfbbade",
+      "code": "function render() {\n  // state.result: the value received on input1 (objects, arrays, strings or scalars).\n  // Tune the font size and JSON indentation here; non-finite numbers stay visible.\n  const fontSize = 12;\n  const value = state.result;\n  const type =\n    value === null\n      ? 'null'\n      : Array.isArray(value)\n        ? 'Array · ' + value.length\n        : typeof value;\n  const formatted = JSON.stringify(\n    value,\n    (_key, item) =>\n      typeof item === 'number' && !Number.isFinite(item) ? String(item) : item,\n    2,\n  );\n  return (\n    <div\n      style={{\n        padding: 12,\n        width: '100%',\n        height: '100%',\n        boxSizing: 'border-box',\n        overflow: 'auto',\n        fontFamily: 'ui-monospace,monospace',\n      }}\n    >\n      <div style={{ fontSize: 10, color: '#737373', marginBottom: 8 }}>{type}</div>\n      <pre\n        style={{\n          fontSize,\n          color: 'inherit',\n          margin: 0,\n          whiteSpace: 'pre-wrap',\n          overflowWrap: 'anywhere',\n          textAlign: 'left',\n        }}\n      >\n        {formatted ?? 'undefined'}\n      </pre>\n    </div>\n  );\n}"
+    }
+  },
+  "MathView": {
+    "source": {
+      "hash": "22b3c717",
+      "code": "async function run() {\n  state.result = inputs.input1;\n  await render();\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "LineGraph": {
+    "source": {
+      "hash": "fd9d838",
+      "code": "async function run() {\n  // Accept a numeric vector or retain the latest scalar samples.\n  const input = inputs.input1;\n  if (Array.isArray(input)) {\n    if (!input.every(Number.isFinite))\n      throw new Error('Line graph expects a numeric vector.');\n    state.samples = input.slice(-128);\n  } else if (typeof input === 'number' && Number.isFinite(input)) {\n    state.samples = [...(state.samples ?? []), input].slice(-128);\n  } else {\n    state.samples ??= [];\n  }\n}"
+    },
+    "render": {
+      "hash": "9b6cd2b8",
+      "code": "function render({ state }) {\n  if (!state.samples.length) return <span>Connect a vector or numeric signal</span>;\n  const points = state.samples.map((value, index) => [index, value]);\n  return <MathPlot points={points} label=\"Line graph\" />;\n}"
+    }
+  },
+  "ScatterPlot": {
+    "source": {
+      "hash": "3aaa5a49",
+      "code": "async function run() {\n  // Each point is an [x, y] pair. Plotting stays in Render.\n  const points = inputs.input1;\n  if (\n    points != null &&\n    (!Array.isArray(points) ||\n      !points.every(\n        (point) =>\n          Array.isArray(point) && point.length === 2 && point.every(Number.isFinite),\n      ))\n  ) {\n    throw new Error('Scatter plot expects [[x, y], ...].');\n  }\n  state.points = (points ?? []).slice(0, 256);\n}"
+    },
+    "render": {
+      "hash": "57a3ff1",
+      "code": "function render({ state }) {\n  if (!state.points.length) return <span>Connect [x, y] pairs</span>;\n  return <MathPlot points={state.points} scatter label=\"Scatter plot\" />;\n}"
+    }
+  },
+  "Subtract": {
+    "source": {
+      "hash": "82aaa70d",
+      "code": "async function run() {\n  const config = JSON.parse(value);\n  const a = inputs.input1 ?? config.a,\n    b = inputs.input2 ?? config.b;\n  if (!Number.isFinite(a) || !Number.isFinite(b))\n    throw new Error('Connect finite scalar numbers.');\n  state.result = a - b;\n  if (!Number.isFinite(state.result))\n    throw new Error('Result is outside the finite real numbers.');\n  emit(state.result);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Divide": {
+    "source": {
+      "hash": "4a42ac2f",
+      "code": "async function run() {\n  const config = JSON.parse(value);\n  const a = inputs.input1 ?? config.a,\n    b = inputs.input2 ?? config.b;\n  if (!Number.isFinite(a) || !Number.isFinite(b))\n    throw new Error('Connect finite scalar numbers.');\n  if (b === 0) throw new Error('Cannot divide by zero.');\n  state.result = a / b;\n  if (!Number.isFinite(state.result))\n    throw new Error('Result is outside the finite real numbers.');\n  emit(state.result);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Power": {
+    "source": {
+      "hash": "a100f2f0",
+      "code": "async function run() {\n  const config = JSON.parse(value);\n  const a = inputs.input1 ?? config.a,\n    b = inputs.input2 ?? config.b;\n  if (!Number.isFinite(a) || !Number.isFinite(b))\n    throw new Error('Connect finite scalar numbers.');\n  state.result = a ** b;\n  if (!Number.isFinite(state.result))\n    throw new Error('Result is outside the finite real numbers.');\n  emit(state.result);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "SampleFunction": {
+    "source": {
+      "hash": "fd0c739a",
+      "code": "async function run() {\n  const config = JSON.parse(value);\n  const min = config.min ?? -5,\n    max = config.max ?? 5,\n    samples = config.samples ?? 101;\n  if (\n    !Number.isFinite(min) ||\n    !Number.isFinite(max) ||\n    min >= max ||\n    !Number.isInteger(samples) ||\n    samples < 2 ||\n    samples > 1000\n  )\n    throw new Error('Use finite min < max and 2–1000 samples.');\n  // Edit this ordinary function to try Math.cos(x), Math.exp(x), or x*x.\n  const f = (x) => Math.sin(x);\n  state.formula = 'f(x) = sin(x)';\n  state.points = Array.from({ length: samples }, (_, i) => {\n    const x = min + ((max - min) * i) / (samples - 1);\n    return [x, f(x)];\n  });\n  if (!state.points.every((p) => p.every(Number.isFinite)))\n    throw new Error('Function must be finite across the sampling interval.');\n  emit(state.points);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "da774227",
+      "code": "function render({ state }) {\n  // Plotting and layout stay in Render; the calculation only produces points.\n  return (\n    <div\n      style={{\n        width: '100%',\n        height: '100%',\n        display: 'flex',\n        flexDirection: 'column',\n        padding: 8,\n      }}\n    >\n      <small>{state.formula}</small>\n      <div style={{ flex: 1, minHeight: 110 }}>\n        <MathPlot points={state.points} shade={state.area !== undefined} />\n      </div>\n      {state.area !== undefined && (\n        <small>Signed area ≈ {state.area.toPrecision(6)} (trapezoids)</small>\n      )}\n    </div>\n  );\n}"
+    }
+  },
+  "SampledDerivative": {
+    "source": {
+      "hash": "cb4cac66",
+      "code": "async function run() {\n  const points = inputs.input1 ?? JSON.parse(value);\n  if (\n    !Array.isArray(points) ||\n    points.length < 2 ||\n    points.length > 1000 ||\n    !points.every(\n      (p, i) =>\n        Array.isArray(p) &&\n        p.length === 2 &&\n        p.every(Number.isFinite) &&\n        (i === 0 || p[0] > points[i - 1][0]),\n    )\n  )\n    throw new Error('Use 2–1000 finite [x,y] pairs with strictly increasing x.');\n  state.formula = 'dy/dx ≈ Δy / Δx';\n  state.points = points.map(([x], i) => {\n    const [x0, y0] = points[Math.max(0, i - 1)],\n      [x1, y1] = points[Math.min(points.length - 1, i + 1)];\n    return [x, (y1 - y0) / (x1 - x0)];\n  });\n  if (!state.points.every((p) => p.every(Number.isFinite)))\n    throw new Error('Derivative exceeds the finite range.');\n  emit(state.points);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "da774227",
+      "code": "function render({ state }) {\n  // Plotting and layout stay in Render; the calculation only produces points.\n  return (\n    <div\n      style={{\n        width: '100%',\n        height: '100%',\n        display: 'flex',\n        flexDirection: 'column',\n        padding: 8,\n      }}\n    >\n      <small>{state.formula}</small>\n      <div style={{ flex: 1, minHeight: 110 }}>\n        <MathPlot points={state.points} shade={state.area !== undefined} />\n      </div>\n      {state.area !== undefined && (\n        <small>Signed area ≈ {state.area.toPrecision(6)} (trapezoids)</small>\n      )}\n    </div>\n  );\n}"
+    }
+  },
+  "SampledIntegral": {
+    "source": {
+      "hash": "eb2e615c",
+      "code": "async function run() {\n  const points = inputs.input1 ?? JSON.parse(value);\n  if (\n    !Array.isArray(points) ||\n    points.length < 2 ||\n    points.length > 1000 ||\n    !points.every(\n      (p, i) =>\n        Array.isArray(p) &&\n        p.length === 2 &&\n        p.every(Number.isFinite) &&\n        (i === 0 || p[0] > points[i - 1][0]),\n    )\n  )\n    throw new Error('Use 2–1000 finite [x,y] pairs with strictly increasing x.');\n  state.formula = 'Signed area · trapezoidal approximation';\n  state.points = points;\n  state.area = 0;\n  for (let i = 1; i < points.length; i++) {\n    const [x0, y0] = points[i - 1],\n      [x1, y1] = points[i];\n    state.area += ((y0 + y1) * (x1 - x0)) / 2;\n  }\n  if (!Number.isFinite(state.area)) throw new Error('Area exceeds the finite range.');\n  emit(state.area, 'output1');\n  emit(state.points, 'output2');\n  await render();\n}"
+    },
+    "render": {
+      "hash": "da774227",
+      "code": "function render({ state }) {\n  // Plotting and layout stay in Render; the calculation only produces points.\n  return (\n    <div\n      style={{\n        width: '100%',\n        height: '100%',\n        display: 'flex',\n        flexDirection: 'column',\n        padding: 8,\n      }}\n    >\n      <small>{state.formula}</small>\n      <div style={{ flex: 1, minHeight: 110 }}>\n        <MathPlot points={state.points} shade={state.area !== undefined} />\n      </div>\n      {state.area !== undefined && (\n        <small>Signed area ≈ {state.area.toPrecision(6)} (trapezoids)</small>\n      )}\n    </div>\n  );\n}"
+    }
+  },
+  "Polynomial": {
+    "source": {
+      "hash": "b298d4b",
+      "code": "async function run() {\n  const config = JSON.parse(value);\n  const coefficients = inputs.input1 ?? config.coefficients;\n  if (\n    !Array.isArray(coefficients) ||\n    !coefficients.length ||\n    !coefficients.every(Number.isFinite)\n  )\n    throw new Error(\n      'Use a nonempty vector of finite coefficients, in ascending powers.',\n    );\n  const evaluate = (terms, x) =>\n    terms.reduce((sum, coefficient, power) => sum + coefficient * x ** power, 0);\n  const min = config.min ?? -5,\n    max = config.max ?? 5,\n    samples = config.samples ?? 101;\n  if (\n    !Number.isFinite(min) ||\n    !Number.isFinite(max) ||\n    min >= max ||\n    !Number.isInteger(samples) ||\n    samples < 2 ||\n    samples > 1000\n  )\n    throw new Error('Use finite min < max and 2–1000 samples.');\n  state.formula = 'f(x) = ' + coefficients.map((c, i) => c + '·x^' + i).join(' + ');\n  state.points = Array.from({ length: samples }, (_, i) => {\n    const x = min + ((max - min) * i) / (samples - 1);\n    return [x, evaluate(coefficients, x)];\n  });\n  if (!state.points.every((p) => p.every(Number.isFinite)))\n    throw new Error('Polynomial exceeds the finite range.');\n  emit(state.points);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "da774227",
+      "code": "function render({ state }) {\n  // Plotting and layout stay in Render; the calculation only produces points.\n  return (\n    <div\n      style={{\n        width: '100%',\n        height: '100%',\n        display: 'flex',\n        flexDirection: 'column',\n        padding: 8,\n      }}\n    >\n      <small>{state.formula}</small>\n      <div style={{ flex: 1, minHeight: 110 }}>\n        <MathPlot points={state.points} shade={state.area !== undefined} />\n      </div>\n      {state.area !== undefined && (\n        <small>Signed area ≈ {state.area.toPrecision(6)} (trapezoids)</small>\n      )}\n    </div>\n  );\n}"
+    }
+  },
+  "Derivative": {
+    "source": {
+      "hash": "f2113e4e",
+      "code": "async function run() {\n  const config = JSON.parse(value);\n  const coefficients = inputs.input1 ?? config.coefficients;\n  if (\n    !Array.isArray(coefficients) ||\n    !coefficients.length ||\n    !coefficients.every(Number.isFinite)\n  )\n    throw new Error(\n      'Use a nonempty vector of finite coefficients, in ascending powers.',\n    );\n  const evaluate = (terms, x) =>\n    terms.reduce((sum, coefficient, power) => sum + coefficient * x ** power, 0);\n  const min = config.min ?? -5,\n    max = config.max ?? 5,\n    samples = config.samples ?? 101;\n  if (\n    !Number.isFinite(min) ||\n    !Number.isFinite(max) ||\n    min >= max ||\n    !Number.isInteger(samples) ||\n    samples < 2 ||\n    samples > 1000\n  )\n    throw new Error('Use finite min < max and 2–1000 samples.');\n  // The constant vanishes; each remaining coefficient is multiplied by its power.\n  const derivative = coefficients.slice(1).map((c, i) => c * (i + 1));\n  if (!derivative.length) derivative.push(0);\n  state.formula = 'f′(x) = ' + derivative.map((c, i) => c + '·x^' + i).join(' + ');\n  state.points = Array.from({ length: samples }, (_, i) => {\n    const x = min + ((max - min) * i) / (samples - 1);\n    return [x, evaluate(derivative, x)];\n  });\n  if (!state.points.every((p) => p.every(Number.isFinite)))\n    throw new Error('Derivative exceeds the finite range.');\n  emit(derivative, 'output1');\n  emit(state.points, 'output2');\n  await render();\n}"
+    },
+    "render": {
+      "hash": "da774227",
+      "code": "function render({ state }) {\n  // Plotting and layout stay in Render; the calculation only produces points.\n  return (\n    <div\n      style={{\n        width: '100%',\n        height: '100%',\n        display: 'flex',\n        flexDirection: 'column',\n        padding: 8,\n      }}\n    >\n      <small>{state.formula}</small>\n      <div style={{ flex: 1, minHeight: 110 }}>\n        <MathPlot points={state.points} shade={state.area !== undefined} />\n      </div>\n      {state.area !== undefined && (\n        <small>Signed area ≈ {state.area.toPrecision(6)} (trapezoids)</small>\n      )}\n    </div>\n  );\n}"
+    }
+  },
+  "Integral": {
+    "source": {
+      "hash": "e6ee093b",
+      "code": "async function run() {\n  const config = JSON.parse(value);\n  const coefficients = inputs.input1 ?? config.coefficients;\n  if (\n    !Array.isArray(coefficients) ||\n    !coefficients.length ||\n    !coefficients.every(Number.isFinite)\n  )\n    throw new Error(\n      'Use a nonempty vector of finite coefficients, in ascending powers.',\n    );\n  const evaluate = (terms, x) =>\n    terms.reduce((sum, coefficient, power) => sum + coefficient * x ** power, 0);\n  const min = config.min ?? -5,\n    max = config.max ?? 5,\n    samples = config.samples ?? 101;\n  if (\n    !Number.isFinite(min) ||\n    !Number.isFinite(max) ||\n    min >= max ||\n    !Number.isInteger(samples) ||\n    samples < 2 ||\n    samples > 1000\n  )\n    throw new Error('Use finite min < max and 2–1000 samples.');\n  state.formula = '∫ f(x) dx · [' + min + ', ' + max + ']';\n  state.points = Array.from({ length: samples }, (_, i) => {\n    const x = min + ((max - min) * i) / (samples - 1);\n    return [x, evaluate(coefficients, x)];\n  });\n  // Add the signed area of each trapezoid between neighboring samples.\n  state.area = 0;\n  for (let i = 1; i < state.points.length; i++) {\n    const [x0, y0] = state.points[i - 1],\n      [x1, y1] = state.points[i];\n    state.area += ((y0 + y1) * (x1 - x0)) / 2;\n  }\n  if (!Number.isFinite(state.area))\n    throw new Error('Integral exceeds the finite range.');\n  emit(state.area, 'output1');\n  emit(state.points, 'output2');\n  await render();\n}"
+    },
+    "render": {
+      "hash": "da774227",
+      "code": "function render({ state }) {\n  // Plotting and layout stay in Render; the calculation only produces points.\n  return (\n    <div\n      style={{\n        width: '100%',\n        height: '100%',\n        display: 'flex',\n        flexDirection: 'column',\n        padding: 8,\n      }}\n    >\n      <small>{state.formula}</small>\n      <div style={{ flex: 1, minHeight: 110 }}>\n        <MathPlot points={state.points} shade={state.area !== undefined} />\n      </div>\n      {state.area !== undefined && (\n        <small>Signed area ≈ {state.area.toPrecision(6)} (trapezoids)</small>\n      )}\n    </div>\n  );\n}"
+    }
+  },
+  "SolveEquation": {
+    "source": {
+      "hash": "e4cece8b",
+      "code": "async function run() {\n  const config = JSON.parse(value);\n  const coefficients = inputs.input1 ?? config.coefficients;\n  if (\n    !Array.isArray(coefficients) ||\n    !coefficients.length ||\n    !coefficients.every(Number.isFinite)\n  )\n    throw new Error(\n      'Use a nonempty vector of finite coefficients, in ascending powers.',\n    );\n  const evaluate = (terms, x) =>\n    terms.reduce((sum, coefficient, power) => sum + coefficient * x ** power, 0);\n  if (coefficients.length > 3) throw new Error('Use a linear or quadratic polynomial.');\n  const [c, b = 0, a = 0] = coefficients;\n  if (a === 0 && b === 0 && c === 0) throw new Error('Every real number solves 0 = 0.');\n  const discriminant = b * b - 4 * a * c;\n  state.result =\n    a === 0\n      ? b === 0\n        ? []\n        : [-c / b]\n      : discriminant < 0\n        ? []\n        : discriminant === 0\n          ? [-b / (2 * a)]\n          : [\n              (-b - Math.sqrt(discriminant)) / (2 * a),\n              (-b + Math.sqrt(discriminant)) / (2 * a),\n            ];\n  if (!state.result.every(Number.isFinite))\n    throw new Error('Roots exceed the finite range.');\n  emit(state.result);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "ReLU": {
+    "source": {
+      "hash": "c7830e8f",
+      "code": "async function run() {\n  const input = inputs.input1 ?? JSON.parse(value);\n  // Recurse over dimensions; apply the same scalar formula at every leaf.\n  function activate(item) {\n    if (Array.isArray(item)) return item.map(activate);\n    if (!Number.isFinite(item)) throw new Error('Use finite numeric values.');\n    const x = item;\n    return Math.max(0, x);\n  }\n  state.result = activate(input);\n  emit(state.result);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Sigmoid": {
+    "source": {
+      "hash": "b78ec052",
+      "code": "async function run() {\n  const input = inputs.input1 ?? JSON.parse(value);\n  // Recurse over dimensions; apply the same scalar formula at every leaf.\n  function activate(item) {\n    if (Array.isArray(item)) return item.map(activate);\n    if (!Number.isFinite(item)) throw new Error('Use finite numeric values.');\n    const x = item;\n    return 1 / (1 + Math.exp(-x));\n  }\n  state.result = activate(input);\n  emit(state.result);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Tanh": {
+    "source": {
+      "hash": "ed0c66b0",
+      "code": "async function run() {\n  const input = inputs.input1 ?? JSON.parse(value);\n  // Recurse over dimensions; apply the same scalar formula at every leaf.\n  function activate(item) {\n    if (Array.isArray(item)) return item.map(activate);\n    if (!Number.isFinite(item)) throw new Error('Use finite numeric values.');\n    const x = item;\n    return Math.tanh(x);\n  }\n  state.result = activate(input);\n  emit(state.result);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "FunctionDefinition": {
+    "source": {
+      "hash": "1e28fc32",
+      "code": "// Parameter declarations belong above the calculation.\ndefineParameters({\n  expression: {\n    type: 'text',\n    label: 'f(x)',\n    default: 'sin(x)',\n  },\n});\n\n// A function is a definition, not a list of polynomial coefficients.\nfunction run({ parameters, math }) {\n  return math.simplify(parameters.expression).toString();\n}"
+    },
+    "render": {
+      "hash": "1ef526b6",
+      "code": "function render({ state }) {\n  return <div style={{ padding: 12, fontSize: 18 }}>f(x) = {state.result}</div>;\n}"
+    }
+  },
+  "FunctionPlot": {
+    "source": {
+      "hash": "395b3410",
+      "code": "// Parameter declarations belong above the calculation.\ndefineParameters({\n  expression: {\n    type: 'text',\n    label: 'f(x)',\n    default: 'sin(x)',\n  },\n  min: {\n    type: 'number',\n    label: 'Minimum x',\n    default: -5,\n  },\n  max: {\n    type: 'number',\n    label: 'Maximum x',\n    default: 5,\n  },\n  samples: {\n    type: 'number',\n    label: 'Samples',\n    default: 201,\n    min: 2,\n    max: 1000,\n    step: 1,\n  },\n});\n\nfunction run({ inputs, parameters, calculus }) {\n  const expression = inputs.input1 ?? parameters.expression;\n\n  // Sampled points remain available to downstream numerical blocks.\n  return calculus.sample(\n    expression,\n    parameters.min,\n    parameters.max,\n    parameters.samples,\n    { ...parameters },\n  );\n}"
+    },
+    "render": {
+      "hash": "2bb35d1",
+      "code": "function render({ inputs, parameters }) {\n  // The plotting component handles axes, resizing, tooltips, and interaction.\n  return (\n    <MathPlot\n      expression={inputs.input1 ?? parameters.expression}\n      constants={{ ...parameters }}\n      domain={[parameters.min, parameters.max]}\n    />\n  );\n}"
+    }
+  },
+  "SymbolicDerivative": {
+    "source": {
+      "hash": "40f18f21",
+      "code": "// Parameter declarations belong above the calculation.\ndefineParameters({\n  expression: {\n    type: 'text',\n    label: 'f(x)',\n    default: 'sin(x)',\n  },\n});\n\nfunction run({ inputs, parameters, math }) {\n  const expression = inputs.input1 ?? parameters.expression;\n\n  // math.js applies symbolic differentiation rules and simplifies the result.\n  return math.derivative(expression, 'x').toString();\n}"
+    },
+    "render": {
+      "hash": "e64cf6f8",
+      "code": "function render({ state }) {\n  return <div style={{ padding: 12, fontSize: 18 }}>f′(x) = {state.result}</div>;\n}"
+    }
+  },
+  "FunctionIntegral": {
+    "source": {
+      "hash": "17fca89",
+      "code": "// Parameter declarations belong above the calculation.\ndefineParameters({\n  expression: {\n    type: 'text',\n    label: 'f(x)',\n    default: 'sin(x)',\n  },\n  min: {\n    type: 'number',\n    label: 'Minimum x',\n    default: -5,\n  },\n  max: {\n    type: 'number',\n    label: 'Maximum x',\n    default: 5,\n  },\n  samples: {\n    type: 'number',\n    label: 'Samples',\n    default: 201,\n    min: 2,\n    max: 1000,\n    step: 1,\n  },\n});\n\nfunction run({ inputs, parameters, calculus }) {\n  const expression = inputs.input1 ?? parameters.expression;\n  const points = calculus.sample(\n    expression,\n    parameters.min,\n    parameters.max,\n    parameters.samples,\n    { ...parameters },\n  );\n\n  // Return named outputs; the runtime handles publication and rendering.\n  return {\n    output1: calculus.area(points),\n    output2: points,\n  };\n}"
+    },
+    "render": {
+      "hash": "6a1aa368",
+      "code": "function render({ state }) {\n  return (\n    <div\n      style={{\n        width: '100%',\n        height: '100%',\n        display: 'flex',\n        flexDirection: 'column',\n      }}\n    >\n      <div style={{ flex: 1, minHeight: 110 }}>\n        <MathPlot points={state.result.output2} shade />\n      </div>\n      <small style={{ padding: 8 }}>\n        Signed area ≈ {state.result.output1.toPrecision(6)}\n      </small>\n    </div>\n  );\n}"
+    }
+  },
+  "MeanSquaredError": {
+    "source": {
+      "hash": "ee4726de",
+      "code": "async function run() {\n  const config = JSON.parse(value);\n  const predictions = inputs.input1 ?? config.predictions,\n    targets = inputs.input2 ?? config.targets;\n  function shape(item) {\n    if (!Array.isArray(item)) {\n      if (!Number.isFinite(item)) throw new Error('Use finite numeric values.');\n      return [];\n    }\n    if (!item.length) throw new Error('Inputs cannot be empty.');\n    const inner = shape(item[0]);\n    if (!item.every((row) => JSON.stringify(shape(row)) === JSON.stringify(inner)))\n      throw new Error('Inputs must be rectangular.');\n    return [item.length, ...inner];\n  }\n  if (JSON.stringify(shape(predictions)) !== JSON.stringify(shape(targets)))\n    throw new Error('Predictions and targets must have the same shape.');\n  const flatten = (item) => (Array.isArray(item) ? item.flatMap(flatten) : [item]);\n  const p = flatten(predictions),\n    t = flatten(targets);\n  state.result = p.reduce((sum, y, i) => sum + (y - t[i]) ** 2, 0) / p.length;\n  if (!Number.isFinite(state.result)) throw new Error('Loss exceeds the finite range.');\n  emit(state.result);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "TrainLinear": {
+    "source": {
+      "hash": "c3f2e7d0",
+      "code": "async function run() {\n  const config = JSON.parse(value);\n  const data = inputs.input1 ?? config.data;\n  if (\n    !Array.isArray(data) ||\n    data.length < 2 ||\n    data.length > 1000 ||\n    !data.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))\n  )\n    throw new Error('Provide 2–1000 finite [x,y] training pairs.');\n  const rate = config.learningRate,\n    steps = config.steps;\n  if (\n    !Number.isFinite(rate) ||\n    rate <= 0 ||\n    rate > 1 ||\n    !Number.isInteger(steps) ||\n    steps < 1 ||\n    steps > 2000\n  )\n    throw new Error('Use 0 < learningRate ≤ 1 and 1–2000 steps.');\n  let weight = 0,\n    bias = 0;\n  const loss = () =>\n    data.reduce((sum, [x, y]) => sum + (weight * x + bias - y) ** 2, 0) / data.length;\n  state.losses = [loss()];\n  for (let step = 0; step < steps; step++) {\n    let dw = 0,\n      db = 0;\n    for (const [x, y] of data) {\n      const error = weight * x + bias - y;\n      dw += (2 * error * x) / data.length;\n      db += (2 * error) / data.length;\n    }\n    weight -= rate * dw;\n    bias -= rate * db;\n    state.losses.push(loss());\n    if (!Number.isFinite(state.losses.at(-1)))\n      throw new Error(\n        'Training diverged. Reduce learningRate or scale the training data.',\n      );\n  }\n  state.model = { weight, bias, loss: state.losses.at(-1) };\n  state.predictions = data.map(([x]) => [x, weight * x + bias]);\n  emit(state.model, 'output1');\n  emit(state.predictions, 'output2');\n  emit(state.losses, 'output3');\n  await render();\n}"
+    },
+    "render": {
+      "hash": "ae60d736",
+      "code": "function render({ state }) {\n  const losses = state.losses;\n  return (\n    <div\n      style={{\n        padding: 8,\n        width: '100%',\n        height: '100%',\n        display: 'flex',\n        flexDirection: 'column',\n        fontSize: 12,\n      }}\n    >\n      <strong>Learning y = wx + b</strong>\n      <p style={{ margin: 4 }}>\n        w = {state.model.weight.toFixed(4)} · b = {state.model.bias.toFixed(4)}\n      </p>\n      <div style={{ flex: 1, minHeight: 110 }}>\n        <MathPlot\n          points={losses.map((loss, step) => [step, loss])}\n          label=\"Training loss\"\n        />\n      </div>\n      <small>\n        MSE {losses[0].toPrecision(4)} → {state.model.loss.toPrecision(4)} ·{' '}\n        {losses.length - 1} updates\n      </small>\n    </div>\n  );\n}"
+    }
+  },
+  "WordTokenizer": {
+    "source": {
+      "hash": "117248e3",
+      "code": "async function run() {\n  // An educational tokenizer with an editable vocabulary, not a pretrained model.\n  const config = JSON.parse(value);\n  if (\n    !Array.isArray(config.vocabulary) ||\n    config.vocabulary[0] !== '<unk>' ||\n    !config.vocabulary.every(\n      (token) => typeof token === 'string' && token.length > 0,\n    ) ||\n    new Set(config.vocabulary).size !== config.vocabulary.length\n  )\n    throw new Error('Vocabulary must contain unique strings, starting with <unk>.');\n  const raw = inputs.input1 ?? config.text ?? '';\n  if (typeof raw !== 'string') throw new Error('Connect a text input.');\n  const text = config.lowercase === false ? raw : raw.toLowerCase();\n  state.vocabulary = config.vocabulary;\n  // Split words and punctuation, then look up IDs in the dictionary.\n  state.tokens = text.match(/[\\p{L}\\p{N}]+|[^\\s\\p{L}\\p{N}]/gu) ?? [];\n  state.ids = state.tokens.map((token) =>\n    Math.max(0, config.vocabulary.indexOf(token)),\n  );\n  emit(state.ids);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "6e29c796",
+      "code": "function render() {\n  // state.tokens: text pieces; state.ids: integer vocabulary IDs.\n  // state.vocabulary: index = token ID. Tune colors, spacing or font size here.\n  return (\n    <div\n      style={{\n        padding: 14,\n        width: '100%',\n        boxSizing: 'border-box',\n        fontFamily: 'system-ui',\n      }}\n    >\n      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>\n        {(state.tokens ?? []).slice(0, 40).map((token, i) => (\n          <div\n            key={i}\n            style={{\n              border: '1px solid #a3a3a3',\n              borderRadius: 6,\n              padding: '6px 9px',\n              textAlign: 'center',\n            }}\n          >\n            <div style={{ fontSize: 14 }}>{token}</div>\n            <small style={{ color: '#737373' }}>ID {state.ids[i]}</small>\n          </div>\n        ))}\n      </div>\n      <div style={{ fontSize: 10, color: '#737373', marginTop: 10 }}>\n        Vocabulary:{' '}\n        {(state.vocabulary ?? []).map((token, id) => id + ': ' + token).join(' · ')}\n      </div>\n    </div>\n  );\n}"
+    }
+  },
+  "SubwordTokenizer": {
+    "source": {
+      "hash": "8e72d209",
+      "code": "async function run() {\n  // An educational tokenizer with an editable vocabulary, not a pretrained model.\n  const config = JSON.parse(value);\n  if (\n    !Array.isArray(config.vocabulary) ||\n    config.vocabulary[0] !== '<unk>' ||\n    !config.vocabulary.every(\n      (token) => typeof token === 'string' && token.length > 0,\n    ) ||\n    new Set(config.vocabulary).size !== config.vocabulary.length\n  )\n    throw new Error('Vocabulary must contain unique strings, starting with <unk>.');\n  const raw = inputs.input1 ?? config.text ?? '';\n  if (typeof raw !== 'string') throw new Error('Connect a text input.');\n  const text = config.lowercase === false ? raw : raw.toLowerCase();\n  state.vocabulary = config.vocabulary;\n  // Greedy longest-match pieces. This small demo does not train or implement BPE.\n  const pieces = config.vocabulary\n    .slice(1)\n    .filter((piece) => piece.trim())\n    .sort((a, b) => b.length - a.length);\n  const tokens = [],\n    ids = [];\n  for (let offset = 0; offset < text.length;) {\n    if (/\\s/u.test(text[offset])) {\n      offset++;\n      continue;\n    }\n    const piece = pieces.find((piece) => text.startsWith(piece, offset));\n    tokens.push(piece ?? '<unk>');\n    ids.push(piece ? config.vocabulary.indexOf(piece) : 0);\n    offset += piece?.length ?? 1;\n  }\n  state.tokens = tokens;\n  state.ids = ids;\n  emit(ids);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "6e29c796",
+      "code": "function render() {\n  // state.tokens: text pieces; state.ids: integer vocabulary IDs.\n  // state.vocabulary: index = token ID. Tune colors, spacing or font size here.\n  return (\n    <div\n      style={{\n        padding: 14,\n        width: '100%',\n        boxSizing: 'border-box',\n        fontFamily: 'system-ui',\n      }}\n    >\n      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>\n        {(state.tokens ?? []).slice(0, 40).map((token, i) => (\n          <div\n            key={i}\n            style={{\n              border: '1px solid #a3a3a3',\n              borderRadius: 6,\n              padding: '6px 9px',\n              textAlign: 'center',\n            }}\n          >\n            <div style={{ fontSize: 14 }}>{token}</div>\n            <small style={{ color: '#737373' }}>ID {state.ids[i]}</small>\n          </div>\n        ))}\n      </div>\n      <div style={{ fontSize: 10, color: '#737373', marginTop: 10 }}>\n        Vocabulary:{' '}\n        {(state.vocabulary ?? []).map((token, id) => id + ': ' + token).join(' · ')}\n      </div>\n    </div>\n  );\n}"
+    }
+  },
+  "Embedding": {
+    "source": {
+      "hash": "2da910b",
+      "code": "async function run() {\n  // Each token ID selects one row from the editable embedding table.\n  const config = JSON.parse(value);\n  const ids = inputs.input1 ?? config.ids;\n  const table = config.table;\n  if (\n    !Array.isArray(table) ||\n    !table.length ||\n    !table.every(\n      (row) =>\n        Array.isArray(row) &&\n        row.length > 0 &&\n        row.length === table[0].length &&\n        row.every(Number.isFinite),\n    )\n  )\n    throw new Error('Enter a rectangular, finite embedding table.');\n  if (\n    !Array.isArray(ids) ||\n    !ids.every((id) => Number.isInteger(id) && id >= 0 && id < table.length)\n  )\n    throw new Error('Token IDs must index rows in the embedding table.');\n  state.result = ids.map((id) => [...table[id]]);\n  emit(state.result);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Text": {
+    "source": {
+      "hash": "4635ca5c",
+      "code": "async function run() {\n  // value: multiline text, preserved exactly, including whitespace.\n  if (value.length > 10000)\n    throw new Error('Text sources support up to 10,000 characters.');\n  state.text = value;\n  emit(value);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "cd3554e5",
+      "code": "function render() {\n  // state.text: source text. Change typography or replace this preview with JSX.\n  return (\n    <pre\n      style={{\n        margin: 0,\n        padding: 14,\n        font: '14px system-ui',\n        whiteSpace: 'pre-wrap',\n        overflowWrap: 'anywhere',\n        maxHeight: '100%',\n        overflow: 'auto',\n      }}\n    >\n      {state.text}\n    </pre>\n  );\n}"
+    }
+  },
+  "CSV": {
+    "source": {
+      "hash": "cde3b980",
+      "code": "async function run() {\n  // config.text: raw CSV; header selects records versus rows.\n  // numeric converts finite numeric cells so row output connects directly to math blocks.\n  const config = JSON.parse(value);\n  const parseCsv = function parseCsv(text, options = {}) {\n    if (typeof text !== 'string' || text.length > 1e5)\n      throw new Error('CSV must be text with at most 100,000 characters.');\n    const delimiter = options.delimiter ?? ',';\n    if (delimiter.length !== 1 || /[\"\\r\\n]/.test(delimiter))\n      throw new Error('Choose a single CSV delimiter.');\n    text = text.replace(/^\\uFEFF/, '');\n    if (!text) return [];\n    const rows = [];\n    let row = [],\n      field = '',\n      quoted = false,\n      closed = false;\n    const cell = () => {\n      row.push(field);\n      field = '';\n      closed = false;\n    };\n    const line = () => {\n      cell();\n      rows.push(row);\n      row = [];\n    };\n    for (let i = 0; i < text.length; i++) {\n      const char = text[i];\n      if (quoted) {\n        if (char === '\"') {\n          if (text[i + 1] === '\"') {\n            field += '\"';\n            i++;\n          } else {\n            quoted = false;\n            closed = true;\n          }\n        } else field += char;\n      } else if (char === delimiter) cell();\n      else if (char === '\\n' || char === '\\r') {\n        line();\n        if (char === '\\r' && text[i + 1] === '\\n') i++;\n      } else if (char === '\"') {\n        if (field || closed) throw new Error('Unexpected quote in CSV.');\n        quoted = true;\n      } else {\n        if (closed) throw new Error('Unexpected text after a quoted CSV field.');\n        field += char;\n      }\n    }\n    if (quoted) throw new Error('Unclosed quoted CSV field.');\n    if (field || row.length || closed || !/[\\r\\n]$/.test(text)) line();\n    const width = rows[0]?.length ?? 0;\n    if (rows.length > 500 || width > 32 || rows.length * width > 1e4)\n      throw new Error(\n        'CSV preview supports up to 500 rows, 32 columns and 10,000 cells.',\n      );\n    if (rows.some((row) => row.length !== width))\n      throw new Error('CSV rows must have the same number of columns.');\n    const convert = (cell) =>\n      options.numeric !== false &&\n      cell.trim() &&\n      /^[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[+-]?\\d+)?$/i.test(cell.trim()) &&\n      Number.isFinite(Number(cell))\n        ? Number(cell)\n        : cell;\n    if (!options.header) return rows.map((row) => row.map(convert));\n    const headers = rows.shift().map((header) => header.trim());\n    if (\n      new Set(headers).size !== width ||\n      headers.some(\n        (header) =>\n          !header ||\n          header.length > 128 ||\n          ['__proto__', 'constructor', 'prototype'].includes(header),\n      )\n    )\n      throw new Error('CSV headers must be unique, nonempty, safe names.');\n    return rows.map((row) =>\n      Object.fromEntries(headers.map((header, i) => [header, convert(row[i])])),\n    );\n  };\n  state.result = parseCsv(config.text, config);\n  state.columns =\n    config.header && state.result.length ? Object.keys(state.result[0]) : [];\n  emit(state.result);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "cbb5b04a",
+      "code": "function render() {\n  // state.result: an array of rows, or records when header is enabled.\n  // Tune row count, spacing, and typography below. All values are rendered as text.\n  const rows = (state.result ?? []).slice(0, 8);\n  return (\n    <div\n      style={{\n        padding: 10,\n        width: '100%',\n        boxSizing: 'border-box',\n        overflow: 'auto',\n        maxHeight: '100%',\n      }}\n    >\n      <table\n        style={{ width: '100%', borderCollapse: 'collapse', font: '12px system-ui' }}\n      >\n        {state.columns.length > 0 && (\n          <thead>\n            <tr>\n              {state.columns.map((column) => (\n                <th key={column} style={{ padding: 5, textAlign: 'left' }}>\n                  {column}\n                </th>\n              ))}\n            </tr>\n          </thead>\n        )}\n        <tbody>\n          {rows.map((row, i) => (\n            <tr key={i}>\n              {(Array.isArray(row) ? row : Object.values(row)).map((cell, j) => (\n                <td key={j} style={{ padding: 5, borderBottom: '1px solid #a3a3a333' }}>\n                  {String(cell)}\n                </td>\n              ))}\n            </tr>\n          ))}\n        </tbody>\n      </table>\n    </div>\n  );\n}"
+    }
+  },
+  "MetricCard": {
+    "source": {
+      "hash": "1f2487a7",
+      "code": "async function run() {\n  state.result = Number(inputs.input1 ?? value);\n  emit(state.result);\n}"
+    },
+    "render": {
+      "hash": "8adde3db",
+      "code": "function render({ state, inputs, block }) {\n  // Hooks keep local UI state; state.result is the saved value computed in run().\n  const [details, showDetails] = useState(false);\n  const color = inputs.input2 ?? '#0ea5e9';\n  return (\n    <div\n      onClick={() => showDetails(!details)}\n      style={{\n        padding: 18,\n        width: '100%',\n        borderRadius: 14,\n        background: color + '18',\n        border: '1px solid ' + color + '55',\n      }}\n    >\n      <small style={{ color }}>{block.label}</small>\n      <div style={{ fontSize: 36, fontWeight: 600, color }}>{state.result}</div>\n      {details && (\n        <small>\n          {block.width} × {block.height} · {block.ports.length} ports\n        </small>\n      )}\n    </div>\n  );\n}"
+    }
+  },
+  "ProgressRing": {
+    "source": {
+      "hash": "380b9189",
+      "code": "async function run() {\n  const maximum = Math.max(1, Number(inputs.input2 ?? value));\n  state.percent = Math.max(\n    0,\n    Math.min(100, (Number(inputs.input1 ?? 25) / maximum) * 100),\n  );\n  emit(state.percent);\n}"
+    },
+    "render": {
+      "hash": "e9abb1e",
+      "code": "function render({ state, block }) {\n  // state.percent: 0–100. All geometry and styling are ordinary JSX.\n  const color = block.visuals?.foreground ?? '#8b5cf6';\n  return (\n    <svg\n      viewBox=\"0 0 120 120\"\n      height=\"100%\"\n      role=\"img\"\n      aria-label={Math.round(state.percent) + '%'}\n    >\n      <circle\n        cx=\"60\"\n        cy=\"60\"\n        r=\"46\"\n        fill=\"none\"\n        stroke={color + '22'}\n        strokeWidth=\"10\"\n      />\n      <circle\n        cx=\"60\"\n        cy=\"60\"\n        r=\"46\"\n        fill=\"none\"\n        stroke={color}\n        strokeWidth=\"10\"\n        strokeLinecap=\"round\"\n        pathLength=\"100\"\n        strokeDasharray={state.percent + ' 100'}\n        transform=\"rotate(-90 60 60)\"\n        style={{ transition: 'stroke-dasharray .3s' }}\n      />\n      <text x=\"60\" y=\"66\" textAnchor=\"middle\" fill={color} fontSize=\"22\">\n        {Math.round(state.percent)}%\n      </text>\n    </svg>\n  );\n}"
+    }
+  },
+  "ActionButton": {
+    "source": {
+      "hash": "4b6d1b68",
+      "code": "async function run() {\n  state.enabled = Boolean(inputs.input1 ?? true);\n  state.payload = inputs.input2 ?? 'hello';\n  state.clicks ??= 0;\n  emit({ clicks: state.clicks, payload: state.payload });\n  actions.click = () => {\n    if (!state.enabled) return;\n    state.clicks++;\n    emit({ clicks: state.clicks, payload: state.payload });\n  };\n}"
+    },
+    "render": {
+      "hash": "ca7450f3",
+      "code": "function render({ state, actions }) {\n  // run() defines actions.click; its state updates repaint this component automatically.\n  return (\n    <Button disabled={!state.enabled} onClick={actions.click} variant=\"outline\">\n      {state.enabled ? 'Send value' : 'Disabled by input'} · {state.clicks}\n    </Button>\n  );\n}"
+    }
+  },
+  "InputAppearance": {
+    "source": {
+      "hash": "779369a7",
+      "code": "async function run() {\n  const title = String(inputs.input1 ?? 'Input-driven block');\n  const color = String(inputs.input2 ?? '#e0f2fe');\n  const width = Math.max(160, Math.min(500, Number(inputs.input3 ?? 240)));\n  setProperty('label', title);\n  setProperty('visuals.background', color);\n  setProperty('width', width);\n  state.result = title;\n  emit(title);\n}"
+    },
+    "render": {
+      "hash": "5e19d59",
+      "code": "function render({ block }) {\n  // block is the live inspector model. Code controls its title, background and width.\n  return (\n    <div style={{ padding: 16, textAlign: 'center' }}>\n      <strong style={{ fontSize: 20 }}>{block.label}</strong>\n      <p style={{ fontSize: 11, opacity: 0.6 }}>\n        {block.width}px wide · controlled by inputs\n      </p>\n    </div>\n  );\n}"
+    }
+  },
+  "Pulse": {
+    "source": {
+      "hash": "fe873592",
+      "code": "async function run() {\n  state.enabled = Boolean(inputs.input1 ?? true);\n  state.phase ??= 0;\n  emit(state.phase);\n  if (state.enabled) {\n    const period = Math.max(80, Number(inputs.input2 ?? value));\n    const timer = setInterval(() => {\n      state.phase++;\n      emit(state.phase);\n    }, period);\n    onCleanup(() => clearInterval(timer));\n  }\n}"
+    },
+    "render": {
+      "hash": "81363b69",
+      "code": "function render({ state }) {\n  // Timer state updates repaint automatically; no manual render() calls are needed.\n  const bright = state.enabled && state.phase % 2 === 0;\n  return (\n    <div\n      style={{\n        width: 52,\n        height: 52,\n        borderRadius: '50%',\n        background: bright ? '#10b981' : '#d1d5db',\n        boxShadow: bright ? '0 0 28px #10b98188' : 'none',\n        transform: bright ? 'scale(1.15)' : 'scale(.9)',\n        transition: 'all .2s',\n      }}\n    />\n  );\n}"
+    }
+  },
+  "Toggle": {
+    "source": {
+      "hash": "c5937909",
+      "code": "async function run() {\n  state.enabled ??= true;\n  actions.toggle = () => {\n    state.enabled = !state.enabled;\n    emit(state.enabled);\n  };\n  emit(state.enabled);\n}"
+    },
+    "render": {
+      "hash": "a9b712df",
+      "code": "function render({ state, actions }) {\n  return (\n    <Button variant={state.enabled ? 'default' : 'outline'} onClick={actions.toggle}>\n      {state.enabled ? 'Enabled' : 'Disabled'}\n    </Button>\n  );\n}"
+    }
+  },
+  "LibraryBadge": {
+    "source": {
+      "hash": "4495af6",
+      "code": "async function run() {\n  state.result = Number(inputs.input1 ?? value);\n  state.formatted = modules.demo.format(state.result);\n  emit(state.result);\n}"
+    },
+    "render": {
+      "hash": "41d21695",
+      "code": "function render({ state, modules }) {\n  // The same imported project library is available in code and in this component.\n  const color = modules.demo.colorFor(state.result);\n  return (\n    <span\n      style={{\n        padding: '12px 18px',\n        borderRadius: 999,\n        background: color + '22',\n        color,\n        fontSize: 26,\n        fontWeight: 600,\n      }}\n    >\n      {state.formatted}\n    </span>\n  );\n}"
+    }
+  },
+  "Iframe": {
+    "source": {
+      "hash": "ddae595f",
+      "code": "async function run() {\n  // The page receives these named values via postMessage, without reloading.\n  const config = JSON.parse(value);\n  if (\n    config.mode === 'url' &&\n    !['http:', 'https:'].includes(new URL(config.url).protocol)\n  )\n    throw new Error('Use an HTTP or HTTPS iframe URL.');\n  state.payload = {\n    input1: inputs.input1 ?? config.initial ?? null,\n    input2: inputs.input2 ?? null,\n  };\n  // Replies from the embedded page become this block's output.\n  actions.receive = (reply) => emit(reply);\n}"
+    },
+    "render": {
+      "hash": "95135651",
+      "code": "function render({ state, value, actions, block }) {\n  // Iframe handles load/ready and input updates. Tune the page in Properties.\n  const config = JSON.parse(value);\n  return (\n    <Iframe\n      title={block.label}\n      src={config.mode === 'url' ? config.url : undefined}\n      html={config.mode === 'url' ? undefined : config.html}\n      data={state.payload}\n      block={block}\n      onMessage={actions.receive}\n    />\n  );\n}"
+    }
+  },
+  "IframeMetric": {
+    "source": {
+      "hash": "ddae595f",
+      "code": "async function run() {\n  // The page receives these named values via postMessage, without reloading.\n  const config = JSON.parse(value);\n  if (\n    config.mode === 'url' &&\n    !['http:', 'https:'].includes(new URL(config.url).protocol)\n  )\n    throw new Error('Use an HTTP or HTTPS iframe URL.');\n  state.payload = {\n    input1: inputs.input1 ?? config.initial ?? null,\n    input2: inputs.input2 ?? null,\n  };\n  // Replies from the embedded page become this block's output.\n  actions.receive = (reply) => emit(reply);\n}"
+    },
+    "render": {
+      "hash": "95135651",
+      "code": "function render({ state, value, actions, block }) {\n  // Iframe handles load/ready and input updates. Tune the page in Properties.\n  const config = JSON.parse(value);\n  return (\n    <Iframe\n      title={block.label}\n      src={config.mode === 'url' ? config.url : undefined}\n      html={config.mode === 'url' ? undefined : config.html}\n      data={state.payload}\n      block={block}\n      onMessage={actions.receive}\n    />\n  );\n}"
+    }
+  },
+  "IframeChart": {
+    "source": {
+      "hash": "ddae595f",
+      "code": "async function run() {\n  // The page receives these named values via postMessage, without reloading.\n  const config = JSON.parse(value);\n  if (\n    config.mode === 'url' &&\n    !['http:', 'https:'].includes(new URL(config.url).protocol)\n  )\n    throw new Error('Use an HTTP or HTTPS iframe URL.');\n  state.payload = {\n    input1: inputs.input1 ?? config.initial ?? null,\n    input2: inputs.input2 ?? null,\n  };\n  // Replies from the embedded page become this block's output.\n  actions.receive = (reply) => emit(reply);\n}"
+    },
+    "render": {
+      "hash": "95135651",
+      "code": "function render({ state, value, actions, block }) {\n  // Iframe handles load/ready and input updates. Tune the page in Properties.\n  const config = JSON.parse(value);\n  return (\n    <Iframe\n      title={block.label}\n      src={config.mode === 'url' ? config.url : undefined}\n      html={config.mode === 'url' ? undefined : config.html}\n      data={state.payload}\n      block={block}\n      onMessage={actions.receive}\n    />\n  );\n}"
+    }
+  },
+  "DOM": {
+    "source": {
+      "hash": "617bcf97",
+      "code": "async function run({ inputs, value }) {\n  return inputs.input1 ?? Number(value);\n}"
+    },
+    "render": {
+      "hash": "91e284bd",
+      "code": "function render({ state, block }) {\n  // state.result comes from run(); block contains the current block properties.\n  const fontSize = defineProperty('fontSize', {\n    type: 'number',\n    label: 'Font size',\n    default: 24,\n    min: 10,\n    max: 72,\n  });\n  return (\n    <div style={{ padding: 16, fontSize, textAlign: 'center' }}>\n      <small style={{ display: 'block', fontSize: 11, opacity: 0.6 }}>\n        {block.label}\n      </small>\n      <strong>{String(state.result ?? 'Connect an input')}</strong>\n    </div>\n  );\n}"
+    }
+  },
+  "LaTeX": {
+    "source": {
+      "hash": "adf93fb5",
+      "code": "async function run() {\n  state.result = Number(inputs.input1 ?? value) ** 2;\n  emit(state.result);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "ef68525a",
+      "code": "function render() {\n  // state.result: input squared in Code. latex() uses bundled KaTeX / MathML.\n  // Change the expression here; computations and emitted outputs stay in Code.\n  return <Latex tex={'f(x) = x^2 = ' + state.result} fontSize={24} />;\n}"
+    }
+  },
+  "Three.js": {
+    "source": {
+      "hash": "5d55a2d7",
+      "code": "async function run() {\n  state.speed = Number(inputs.input1 ?? value) || 0;\n  emit(state.speed);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "ad526560",
+      "code": "function render() {\n  // state.speed: input-controlled rotation speed. Tune camera, material or geometry.\n  const host = useRef(null);\n  useEffect(() => {\n    const THREE = modules.THREE;\n    if (!THREE) throw new Error('Import THREE in Libraries.');\n    const scene = new THREE.Scene();\n    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);\n    camera.position.z = 4;\n    const view = new THREE.WebGLRenderer({ alpha: true, antialias: true });\n    const geometry = new THREE.BoxGeometry();\n    const material = new THREE.MeshNormalMaterial();\n    const cube = new THREE.Mesh(geometry, material);\n    scene.add(cube);\n    host.current.append(view.domElement);\n    const resize = new ResizeObserver(() => {\n      const { clientWidth: w, clientHeight: h } = host.current;\n      view.setSize(w, h);\n      camera.aspect = w / (h || 1);\n      camera.updateProjectionMatrix();\n    });\n    resize.observe(host.current);\n    const clock = new THREE.Clock();\n    view.setAnimationLoop(() => {\n      cube.rotation.y += clock.getDelta() * state.speed;\n      cube.rotation.x = 0.4;\n      view.render(scene, camera);\n    });\n    return () => {\n      resize.disconnect();\n      view.setAnimationLoop(null);\n      geometry.dispose();\n      material.dispose();\n      view.dispose();\n      view.domElement.remove();\n    };\n  }, [modules.THREE]);\n  return <div ref={host} style={{ width: '100%', height: '100%' }} />;\n}"
+    }
+  },
+  "MatrixActivation": {
+    "source": {
+      "hash": "af152792",
+      "code": "async function run({ inputs, value, state, actions, emit }) {\n  // state.matrix: source matrix; alpha/beta: tunable negative/positive slopes.\n  state.matrix = inputs.input1 ?? JSON.parse(value);\n  state.alpha ??= 0.2;\n  state.beta ??= 1;\n  function publish() {\n    state.result = state.matrix.map((row) =>\n      row.map((x) => (x === 0 ? 0 : x * (x < 0 ? state.alpha : state.beta))),\n    );\n    emit(state.result);\n  }\n  actions.setSlope = (name, slope) => {\n    state[name] = Number(slope);\n    publish();\n  };\n  publish();\n}"
+    },
+    "render": {
+      "hash": "14dc2974",
+      "code": "function render({ state, actions }) {\n  // state.matrix: original matrix; state.result: transformed output.\n  // state.alpha and state.beta persist in JSON and update without rebuilding controls.\n  return (\n    <div style={{ width: '100%', padding: 14, fontSize: 12 }}>\n      <strong>\n        Input matrix · {state.matrix.length} × {state.matrix[0]?.length}\n      </strong>\n      <pre\n        style={{ padding: 8, borderRadius: 8, background: '#eef2ff', color: '#312e81' }}\n      >\n        {state.matrix.map((row) => row.join(' ')).join('\\n')}\n      </pre>\n      {[\n        ['alpha', 'Negative slope α', 1],\n        ['beta', 'Positive slope β', 2],\n      ].map(([name, label, max]) => (\n        <label key={name} style={{ display: 'block', marginTop: 10 }}>\n          {label} <output style={{ float: 'right' }}>{state[name].toFixed(2)}</output>\n          <input\n            aria-label={label}\n            type=\"range\"\n            min={0}\n            max={max}\n            step={0.01}\n            value={state[name]}\n            style={{ display: 'block', width: '100%', accentColor: '#4f46e5' }}\n            onChange={(event) => actions.setSlope(name, event.target.valueAsNumber)}\n          />\n        </label>\n      ))}\n      <small>Standard ReLU at α = 0 and β = 1</small>\n    </div>\n  );\n}"
+    }
+  },
+  "Number": {
+    "source": {
+      "hash": "1905de0a",
+      "code": "async function run() {\n  await modules.tensorMath.ready;\n  const result = modules.tensorMath.parse(value);\n  const rank = modules.tensorMath.shape(result).length;\n  if (rank !== 0) throw new Error('Enter a number.');\n  state.result = result;\n  emit(result);\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Boolean": {
+    "source": {
+      "hash": "97b7dbee",
+      "code": "async function run() {\n  const result = JSON.parse(value);\n  if (typeof result !== 'boolean') throw new Error('Enter true or false.');\n  state.result = result;\n  emit(result);\n}"
+    },
+    "render": {
+      "hash": "3f3f8300",
+      "code": "function render({ state }) {\n  // state.result: the source value validated by run().\n  return <span style={{ fontSize: 18 }}>{String(state.result)}</span>;\n}"
+    }
+  },
+  "String": {
+    "source": {
+      "hash": "9eb63b8d",
+      "code": "async function run() {\n  const result = value;\n\n  state.result = result;\n  emit(result);\n}"
+    },
+    "render": {
+      "hash": "3f3f8300",
+      "code": "function render({ state }) {\n  // state.result: the source value validated by run().\n  return <span style={{ fontSize: 18 }}>{String(state.result)}</span>;\n}"
+    }
+  },
+  "Vector": {
+    "source": {
+      "hash": "48446ac0",
+      "code": "async function run() {\n  await modules.tensorMath.ready;\n  const result = modules.tensorMath.parse(value);\n  const rank = modules.tensorMath.shape(result).length;\n  if (rank !== 1) throw new Error('Enter a numeric vector.');\n  state.result = result;\n  emit(result);\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Matrix": {
+    "source": {
+      "hash": "a173e20b",
+      "code": "async function run() {\n  await modules.tensorMath.ready;\n  const result = modules.tensorMath.parse(value);\n  const rank = modules.tensorMath.shape(result).length;\n  if (rank !== 2) throw new Error('Enter a rectangular numeric matrix.');\n  state.result = result;\n  emit(result);\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Tensor": {
+    "source": {
+      "hash": "c5ec4816",
+      "code": "async function run() {\n  await modules.tensorMath.ready;\n  const result = modules.tensorMath.parse(value);\n  const rank = modules.tensorMath.shape(result).length;\n  if (rank < 1) throw new Error('Enter a nested numeric tensor list.');\n  state.result = result;\n  emit(result);\n}"
+    },
+    "render": {
+      "hash": "390fad2e",
+      "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
+    }
+  },
+  "Counter": {
+    "source": {
+      "hash": "be156906",
+      "code": "async function run() {\n  const period = Number(value);\n  if (!Number.isFinite(period) || period < 16 || period > 3600000)\n    throw new Error('Counter period must be 16–3600000 ms.');\n  state.count ??= 0;\n  emit(state.count);\n  await render();\n  const timer = setInterval(() => {\n    state.count++;\n    emit(state.count);\n    render();\n  }, period);\n  onCleanup(() => clearInterval(timer));\n}"
+    },
+    "render": {
+      "hash": "b9789f6e",
+      "code": "function render() {\n  // state.count: saved tick count. Number(value) sets the period in milliseconds.\n  return (\n    <strong style={{ fontSize: 24, fontVariantNumeric: 'tabular-nums' }}>\n      {state.count}\n    </strong>\n  );\n}"
+    }
+  },
+  "Clock": {
+    "source": {
+      "hash": "be156906",
+      "code": "async function run() {\n  const period = Number(value);\n  if (!Number.isFinite(period) || period < 16 || period > 3600000)\n    throw new Error('Counter period must be 16–3600000 ms.');\n  state.count ??= 0;\n  emit(state.count);\n  await render();\n  const timer = setInterval(() => {\n    state.count++;\n    emit(state.count);\n    render();\n  }, period);\n  onCleanup(() => clearInterval(timer));\n}"
+    },
+    "render": {
+      "hash": "b9789f6e",
+      "code": "function render() {\n  // state.count: saved tick count. Number(value) sets the period in milliseconds.\n  return (\n    <strong style={{ fontSize: 24, fontVariantNumeric: 'tabular-nums' }}>\n      {state.count}\n    </strong>\n  );\n}"
+    }
+  },
+  "Trigger": {
+    "source": {
+      "hash": "975abdc",
+      "code": "async function run() {\n  const active = Boolean(inputs.input1);\n  state.count ??= 0;\n  if (active && !state.previous) state.count++;\n  state.previous = active;\n  emit(state.count);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "1b6da803",
+      "code": "function render() {\n  // state.count: rising edges counted in Code; state.previous: prior input truthiness.\n  return <strong style={{ fontSize: 24 }}>↑ {state.count}</strong>;\n}"
+    }
+  },
+  "Slider": {
+    "source": {
+      "hash": "ca5f5089",
+      "code": "async function run() {\n  state.config = JSON.parse(value);\n  const config = state.config;\n  if (\n    !Number.isFinite(config.min) ||\n    !Number.isFinite(config.max) ||\n    config.max <= config.min ||\n    !Number.isFinite(config.step) ||\n    config.step <= 0\n  )\n    throw new Error('Slider needs min < max and a positive step.');\n  state.result = Math.max(config.min, Math.min(config.max, Number(config.initial)));\n  emit(state.result);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "1f547527",
+      "code": "function render() {\n  // state.config: { min, max, step, initial }; state.result: current numeric value.\n  // Slider is the same shadcn/Radix component used by the editor.\n  return (\n    <div style={{ width: '100%', padding: 12, display: 'grid', gap: 14 }}>\n      <Slider\n        aria-label=\"Source slider\"\n        min={state.config.min}\n        max={state.config.max}\n        step={state.config.step}\n        value={[state.result]}\n        onValueChange={([initial]) =>\n          setValue(JSON.stringify({ ...state.config, initial }))\n        }\n      />\n      <output style={{ fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>\n        {state.result}\n      </output>\n    </div>\n  );\n}"
+    }
+  },
+  "Selector": {
+    "source": {
+      "hash": "f14694f3",
+      "code": "async function run() {\n  state.config = JSON.parse(value);\n  const config = state.config;\n  if (\n    !Array.isArray(config.options) ||\n    !config.options.length ||\n    config.options.some((v) => !['string', 'number', 'boolean'].includes(typeof v))\n  )\n    throw new Error('Provide nonempty scalar options.');\n  state.selected = Math.max(\n    0,\n    Math.min(config.options.length - 1, config.selected ?? 0),\n  );\n  emit(config.options[state.selected]);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "4ae312a2",
+      "code": "function render() {\n  // state.config.options: scalar choices; state.selected: selected zero-based index.\n  // Customize the shadcn SelectTrigger, SelectItem or surrounding layout.\n  return (\n    <Select\n      value={String(state.selected)}\n      onValueChange={(selected) =>\n        setValue(JSON.stringify({ ...state.config, selected: Number(selected) }))\n      }\n    >\n      <SelectTrigger aria-label=\"Source selector\">\n        <SelectValue />\n      </SelectTrigger>\n      <SelectContent position=\"popper\">\n        {state.config.options.map((option, index) => (\n          <SelectItem key={index} value={String(index)}>\n            {String(option)}\n          </SelectItem>\n        ))}\n      </SelectContent>\n    </Select>\n  );\n}"
+    }
+  },
+  "Button": {
+    "source": {
+      "hash": "c11582b2",
+      "code": "async function run() {\n  state.config = JSON.parse(value);\n  emit(state.config.count ?? 0);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "bd012e7d",
+      "code": "function render() {\n  // state.config: { label, count }. Clicks update the saved Parameter and run Code.\n  // Try variant=\"outline\" or size=\"sm\" on this shadcn Button.\n  return (\n    <Button\n      onClick={() =>\n        setValue(\n          JSON.stringify({ ...state.config, count: (state.config.count ?? 0) + 1 }),\n        )\n      }\n    >\n      {state.config.label ?? 'Click'} · {state.config.count ?? 0}\n    </Button>\n  );\n}"
+    }
+  },
+  "WebAssembly": {
+    "source": {
+      "hash": "a9afe56b",
+      "code": "async function run() {\n  if (!wasm) throw new Error('Import a .wasm binary in Code.');\n  const bytes = Uint8Array.from(atob(wasm.base64), (c) => c.charCodeAt(0));\n  const { instance } = await WebAssembly.instantiate(bytes, {});\n  const args = ports.filter((p) => p.type === 'input').map((p) => inputs[p.id]);\n  state.result = args.every((x) => typeof x === 'number' && Number.isFinite(x))\n    ? instance.exports[wasm.exportName](...args)\n    : null;\n  if (typeof state.result === 'bigint') state.result = Number(state.result);\n  emit(state.result);\n  await render();\n}"
+    },
+    "render": {
+      "hash": "e8be6920",
+      "code": "function render() {\n  // state.result: finite numeric Wasm output, or null while inputs are missing.\n  return (\n    <span style={{ fontSize: 24 }}>\n      {state.result === null ? 'Connect numeric inputs' : String(state.result)}\n    </span>\n  );\n}"
+    }
+  }
+}

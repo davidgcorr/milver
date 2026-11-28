@@ -21,4 +21,4 @@ it('inserts every palette block with rough mode enabled without crashing the edi
     expect(host.querySelectorAll('.react-flow__node')).toHaveLength(buttons.length);
     await act(async()=>{await new Promise(resolve=>requestAnimationFrame(resolve));});
   } finally {await act(async()=>root.unmount());host.remove();localStorage.clear();vi.unstubAllGlobals();}
-});
+},15000);

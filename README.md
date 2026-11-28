@@ -380,3 +380,145 @@ Programmatic `milver_export` PNG/GIF responses remain structural diagram renders
 ### Canvas navigation
 
 Simulation controls share the lower canvas toolbar with Select, Pan, Undo and Redo. The hierarchy/Home control appears when the project contains a parent block and remains available inside nested canvases. Pan is a one-gesture tool: completing a drag returns to Select; clicking Zoom or Fit does not consume Pan mode.
+
+### Program modes and learning blocks
+
+The mode button beside **milver** selects **All blocks**, **Math**, **ML / AI**, or **Other**.
+Modes filter the searchable block palette; switching modes preserves the graph,
+connections, and editable block code. The selected mode is remembered locally.
+Blocks from different modes can be connected in the same project. **My Blocks**
+remains available in every mode for saved custom definitions.
+
+Math includes scalar arithmetic, algebra, polynomial plots, derivatives, definite
+integrals, and vector/tensor operators. Polynomial blocks accept coefficients in
+ascending powers: `[1, 2, 3]` means `1 + 2x + 3x²`. A Vector source can feed the
+same coefficients to Function plot, Derivative, and Definite integral:
+
+- Function plot emits sampled `[x, y]` pairs.
+- Derivative computes exact polynomial coefficients on output 1 and sampled
+  derivative points on output 2. Its coefficients can feed another Derivative.
+- Definite integral emits a signed trapezoidal approximation on output 1 and
+  sampled function points on output 2. Set `min`, `max`, and `samples` in Parameter;
+  more samples improve numerical accuracy. These coefficient-based blocks operate
+  on polynomials. Sample function, Sampled derivative, and Sampled integral also
+  support general finite functions through sampled points.
+- Solve equation accepts a linear or quadratic polynomial and emits its real roots.
+  A negative discriminant emits an empty list; `0 = 0` reports infinitely many roots.
+
+ML / AI includes tensor operations, ReLU, sigmoid, tanh, GELU, softmax, tokenizers,
+embedding lookup, linear projections, normalization, and single-head scaled
+attention. Transformer components are prototypes; they do not train a model.
+Each inserted recipe retains editable `run()` and `render()` functions in project
+JSON. Operator descriptions explain their formulas, broadcasting, and assumptions;
+Code help displays these explanations beside the editable source. Shared tensor
+operations use the editable `tensorMath` library in Libraries.
+
+To extend the platform:
+
+1. Define a recipe with a stable ID, label, category, description, default Parameter,
+   input/output counts, `source` logic, and `render` function. Use
+   `src/learning-recipes.ts` as a small, self-contained example. Register it in
+   `src/js-recipes.ts`. Inputs are `inputs.input1`, etc.; publish with
+   `emit(result, 'output1')`. Keep the calculation in Code and the visualization in Render.
+2. Add the recipe ID to one or more groups in `src/block-modes.ts`. New categories
+   appear automatically in All blocks. Prepared blocks live in the mode palettes;
+   My Blocks contains your saved definitions and projects. A recipe can belong to
+   multiple modes without duplicating its logic.
+3. Add a mode object (`id`, `label`, `description`, `groups`) to `blockModes`.
+   The selector renders from this registry. Modes do not change runtime behavior
+   or impose restrictions on existing graphs.
+4. Verify calculations, invalid inputs, port mappings, and JSON round trips. Run
+   `npm test` and `npm run build`.
+
+For a toolkit without repository changes, customize a Module block's ports,
+Parameter, Code, and Render, then save it to My Blocks.
+
+
+### Worked examples: start simple, then scale
+
+Open **Examples** in the library (or the **Open … examples** button in Blocks).
+Examples are filtered by mode and ordered by difficulty. Opening a lesson replaces
+its canvas; Undo restores the previous graph.
+
+Math progresses through **Function and derivative**, **Area under a curve**, and
+**Sine, slope, and area**. Integral plots shade the region between the curve and
+zero; values below zero contribute negative signed area. Sample function exposes
+`const f = x => Math.sin(x)` in Code. Change that function and its display label to
+explore another function without evaluating arbitrary strings. Its sampled points
+connect directly to numerical differentiation and integration.
+
+ML / AI progresses through **A single neuron**, **A sigmoid classifier**, and
+**Train a linear model**, then the prepared tokenization, attention, transformer,
+and nested NanoGPT projects. Classification uses hand-set weights; regression
+actually learns parameters. The training recipe implements batch gradient descent
+in readable JavaScript, emits its model, prediction points, and loss history, and
+restarts from zero on each run. Change the training data, `learningRate`, or `steps`
+to compare reproducible experiments. MSE checks matching tensor shapes. Keep rates
+small or scale your data if training diverges.
+
+Prepared LaTeX lives in Math; the matrix activation example lives in ML / AI.
+**Other** contains UI, iframe, timing, and Three.js blocks. The seven new lessons are
+constructed in `src/learning-examples.ts`, using the same recipes as the palette.
+Their graphs, values, rendering, connections, and live export configuration are
+covered by tests.
+
+### Readable block code, parameters, and mathematical functions
+
+Prepared block functions are formatted with Prettier (spacing, indentation, and
+line breaks). Code and Render editors also have a **Format** action. Recipe authors
+can run `npm run format:blocks`; development, tests, and production builds regenerate
+`src/prepared-code.json` from the recipe definitions. Fingerprints prevent a stale
+formatted copy from replacing an edited recipe.
+
+For a pure calculation, return its result. The runtime publishes that value,
+stores it as `state.result`, and updates Render. For several outputs, return an
+object keyed by output variable names. Event-driven controls can still use
+`emit`, `actions`, and `onCleanup`. Keep visual markup, plotting, controls, and
+layout in Render; put the calculation and its domain helpers in Code.
+
+**Properties → Parameters → Add** creates number, text, boolean, color, select,
+or JSON fields. Fields can be edited and removed. JSON supports arrays and objects
+such as model weights. There is no fixed 64-field limit; normal document and message
+size limits still apply. Values, schemas, saved blocks, and JSON exports preserve
+these fields. The old Fallback value remains available for earlier recipes.
+
+Declare the same fields programmatically above `run()`:
+
+```js
+// Parameter declarations are separate from the calculation.
+defineParameters({
+  gain: { type: 'number', label: 'Gain', default: 2, min: 0 },
+  offset: { type: 'number', label: 'Offset', default: 1 },
+});
+
+function scale(x, gain, offset) {
+  return x * gain + offset;
+}
+
+function run({ inputs, parameters }) {
+  return scale(inputs.input1 ?? 0, parameters.gain, parameters.offset);
+}
+```
+
+`defineParameter(name, field)` declares one field. `parameters` always reads current
+values, including after editing Properties. `defineProperty` remains compatible
+with existing blocks; its immediate return value is a snapshot, so read
+`parameters.name` inside `run()` rather than capturing that scalar at the top level.
+Fields declared in code are recreated on restart; remove their declaration as well
+as their Properties field to remove them permanently.
+
+Math mode now includes **Function definition**, **Plot function**, **Symbolic
+derivative**, and **Integrate function**. Define functions as expressions such as
+`sin(x)`, `x^3 + exp(x)`, or `a*x^2`. Add numeric constants to the plotting block's
+Parameters when needed. The bundled math.js API is available as `math` in Code;
+`calculus` provides sampling and trapezoidal integration helpers. Differentiation
+is symbolic; definite integration is numerical. Sampling requires a finite scalar
+function over the chosen interval, so adjust bounds around discontinuities.
+
+The bundled function-plot library supplies axes, ticks, a grid, coordinate tips,
+zoom, clipping, resizing, and shaded integral regions. Render can use
+`<MathPlot expression="sin(x)" domain={[-5, 5]} />` or
+`<MathPlot points={state.points} shade />`. Double-click a canvas block to interact
+with its plot, as with other controls. The same component powers the prepared
+function, line, scatter, and training-loss plots and is packaged in standalone
+live HTML exports. The fourth Math lesson demonstrates the full symbolic pipeline.

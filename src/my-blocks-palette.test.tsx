@@ -17,11 +17,11 @@ it('shows saved definitions as draggable block tiles and live local projects as 
   expect(parseDiagram(serializeDiagram(project))).toEqual(project);
   writeProjects(localStorage,[storeProject(project,'local')]);
   const insert=vi.fn(),remove=vi.fn(),open=vi.fn(),loadExample=vi.fn();
-  function View({excalidraw=false}:{excalidraw?:boolean}){const defaults=useContext(ProjectContext);return createElement(RoughContext.Provider,{value:{enabled:excalidraw,roughness:1}},createElement(TooltipProvider,null,createElement(ProjectContext.Provider,{value:{...defaults,myBlocks:[saved],insertSavedBlock:insert,removeSavedBlock:remove,openProject:open,loadExample}},createElement(MyBlocks,{addExample(){}}))));}
+  function View({excalidraw=false}:{excalidraw?:boolean}){const defaults=useContext(ProjectContext);return createElement(RoughContext.Provider,{value:{enabled:excalidraw,roughness:1}},createElement(TooltipProvider,null,createElement(ProjectContext.Provider,{value:{...defaults,myBlocks:[saved],insertSavedBlock:insert,removeSavedBlock:remove,openProject:open,loadExample}},createElement(MyBlocks))));}
   const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
   try{
     await act(async()=>root.render(createElement(View)));
-    expect([...host.querySelectorAll('.category-toggle')].map(button=>button.textContent)).toEqual(['Block Examples','Saved Blocks','My Projects']);
+    expect([...host.querySelectorAll('.category-toggle')].map(button=>button.textContent)).toEqual(['Saved Blocks','My Projects']);
     expect(host.querySelector('.category-body')).toBeNull();expect(host.querySelector('.saved-block')).toBeNull();
     const tile=host.querySelector<HTMLButtonElement>('.saved-palette-item .palette-tile')!;
     expect(tile.draggable).toBe(true);expect(tile.querySelector('.palette-glyph')).not.toBeNull();
@@ -38,7 +38,7 @@ it('shows saved definitions as draggable block tiles and live local projects as 
     const icons=[...host.querySelectorAll('.palette-glyph')].map(glyph=>glyph.textContent);
     await act(async()=>root.render(createElement(View,{excalidraw:true})));
     const glyphs=[...host.querySelectorAll('.palette-glyph')];
-    expect(glyphs.length).toBeGreaterThan(1);
+    expect(glyphs.length).toBe(1);
     for(const glyph of glyphs){expect(glyph.querySelector('.rough-block-outline')).not.toBeNull();expect(glyph.querySelector('.rough-port-outline')).not.toBeNull();}
     expect(glyphs.map(glyph=>glyph.textContent)).toEqual(icons);
     await act(async()=>root.render(createElement(View,{excalidraw:false})));

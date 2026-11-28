@@ -1,9 +1,10 @@
+import { isSignal } from './runtime';
 import { transform } from 'sucrase';
+import { createParameterRuntime } from './parameter-runtime';
 import type { BlockData } from './model';
 
-export const defaultLogic = `async function run() {
-  state.result = inputs.input1 ?? Number(value);
-  emit(state.result);
+export const defaultLogic = `async function run({ inputs, value }) {
+  return inputs.input1 ?? Number(value);
 }`;
 export const defaultRender = `function render({ state, block }) {
   // state.result comes from run(); block contains the current block properties.
@@ -38,7 +39,7 @@ export function buildBlockModule(logic: string, renderSource: string, renderEnab
   let { inputs = {}, variables = {}, value } = api;
   const { element, state = {}, modules = {}, emit, emitEvent, setValue: persistValue, setProperty, wasm, ports, renderer } = api;
   let block = { ...api.block, value, state };
-  const { React, Button, Slider, Select, SelectTrigger, SelectValue, SelectContent, SelectItem, Latex, MathValue, Iframe, BlockRenderBoundary, latex, describeValue, formatValue } = api.ui ?? {};
+  const { React, Button, Slider, Select, SelectTrigger, SelectValue, SelectContent, SelectItem, Latex, MathValue, MathPlot, math, calculus, Iframe, BlockRenderBoundary, latex, describeValue, formatValue } = api.ui ?? {};
   const { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } = React ?? {};
   const actions = {};
   let rerun = false;
@@ -55,17 +56,10 @@ export function buildBlockModule(logic: string, renderSource: string, renderEnab
     else void execute().catch(error => api.reportError?.(error));
   };
   const setState = patch => { const next = typeof patch === 'function' ? patch(state) : patch; Object.assign(state, next); requestRender(); };
-  const declaredProperties = new Map();
-  const defineProperty = (name, options) => {
-    if (!/^[A-Za-z_$][\\w$]{0,63}$/.test(name) || ['__proto__', 'prototype', 'constructor'].includes(name)) throw new Error('Invalid inspector property name.');
-    const definition = JSON.stringify(options);
-    if (declaredProperties.get(name) !== definition) {
-      declaredProperties.set(name, definition);
-      setProperty?.('propertyFields.' + name, options);
-    }
-    return Object.hasOwn(block.parameters ?? {}, name) ? block.parameters[name] : options.default;
-  };
-  const scope = () => ({ ...api.ui, element, wasm, inputs, variables, value, state, setState, block, modules, actions, emit, emitEvent, setValue, setProperty, defineProperty, onCleanup, render, renderer, ports });
+  // Registration and reactive parameter access are runtime responsibilities.
+  const { parameters, defineParameter, defineParameters } = (${createParameterRuntime.toString()})(() => block, setProperty);
+  const defineProperty = defineParameter;
+  const scope = () => ({ ...api.ui, element, wasm, inputs, variables, value, parameters, state, setState, block, modules, actions, emit, emitEvent, setValue, setProperty, defineProperty, defineParameter, defineParameters, onCleanup, render, renderer, ports });
   const View = (${drawSource});
   ${runSource}
   async function render() {
@@ -98,7 +92,21 @@ export function buildBlockModule(logic: string, renderSource: string, renderEnab
     executing = true; renderedDuringRun = false;
     try {
       for (const dispose of disposers.splice(0)) await dispose();
-      await run(scope());
+      const result = await run(scope());
+      // Returning a value is sufficient for a pure block; publishing is adapter work.
+      if (result !== undefined) {
+        if (!(${isSignal.toString()})(result)) throw new Error('Return a supported JSON signal. NaN, undefined members, and cyclic objects are not supported.');
+        state.result = result;
+        const outputs = (ports ?? []).filter(port => port.type === 'output');
+        const named = result && typeof result === 'object' && !Array.isArray(result)
+          && outputs.some(port => Object.hasOwn(result, port.variable ?? port.id));
+        if (named) {
+          for (const port of outputs) {
+            const name = port.variable ?? port.id;
+            if (Object.hasOwn(result, name)) emit(result[name], name);
+          }
+        } else emit(result);
+      }
     } finally { executing = false; }
     if (${component} || !renderedDuringRun) await render();
     } while (rerun && !disposed);
