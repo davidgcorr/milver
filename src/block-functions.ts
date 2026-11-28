@@ -1,3 +1,5 @@
+import legacyOperatorRenders from './legacy-operator-renders.json';
+import { operationSymbols, definitionSymbols, symbolRender, polynomialDefinitionRender, legacyPolynomialSymbolHashes } from './operator-presentation';
 import {completeFunction,defaultLogic,defaultRender} from './block-code';
 import {standardRecipes} from './standard-recipes';
 import {legacyRecipeHashes} from './legacy-recipe-hashes';
@@ -54,13 +56,19 @@ export function normalizeFunctions(data:BlockData):BlockData{
  // Computations are ES modules: keep imports, exports and formatting intact.
  if(data.kind==='compute' || data.kind==='module') {
   next.render??=completeFunction('return null;','render');
-  next.state??={};next.renderEnabled=false;
+ next.state??={};next.renderEnabled=false;
   return next;
  }
  next.module=next.module !== undefined && /(?:async\s+)?function\s+run\s*\(/.test(next.module) ? next.module : completeFunction(next.module??nativeLogic[data.kind]??(data.kind==='javascript'?defaultLogic:'// Logic is handled by the project runtime.'),'run');
  next.render=next.render !== undefined && /(?:async\s+)?function\s+render\s*\(/.test(next.render) ? next.render : completeFunction(next.render??(nativeLogic[data.kind]?nativeRender:renderAvailable(data)?defaultRender:'return null;'),'render');
  if(next.module.length>100000||next.render.length>100000)throw new Error('Block functions exceed 100 KB after migration.');
+ const presentation = data.recipe && (operationSymbols[data.recipe] ?? definitionSymbols[data.recipe]);
+ const oldRenders = (legacyOperatorRenders as Record<string,string[]>)[data.recipe ?? ''];
+ if (presentation && data.kind === 'javascript' && data.render && oldRenders?.includes(hash(data.render))) next.render = symbolRender(presentation);
+ if (data.recipe === 'PolynomialFunction' && data.render && legacyPolynomialSymbolHashes.includes(hash(data.render))) next.render = polynomialDefinitionRender;
  next.state??={};
+ const nativeSymbol = ({gain:{symbol:'K',tex:'K'},sum:{symbol:'+',tex:'+'},integrator:{symbol:'∫',tex:'\\int'}} as Record<string,{symbol:string;tex:string}>)[data.kind];
+ if (nativeSymbol && (!data.render || data.render === nativeRender)) next.render = symbolRender(nativeSymbol);
  if(!renderAvailable(data))next.renderEnabled=false;
  return next;
 }

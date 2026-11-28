@@ -1,3 +1,4 @@
+import { polynomialDefinitionRender } from './operator-presentation';
 import type { JsRecipe } from './js-recipes';
 import type { PropertyField } from './inspector-properties';
 
@@ -26,6 +27,73 @@ const formulaRender = `function render({ state, calculus }) {
   </div>;
 }`;
 export const functionRecipes: Record<string, JsRecipe> = {
+  ExpressionView: {
+    label: 'Expression viewer',
+    symbol: 'ƒ =',
+    category: 'Sinks',
+    value: '',
+    inputs: 1,
+    outputs: 1,
+    inputNames: ['value or function'],
+    outputNames: ['same value'],
+    parameterFields: {
+      name: { type: 'text', label: 'Expression name', default: '' },
+      precision: {
+        type: 'number',
+        label: 'Precision',
+        default: 4,
+        min: 0,
+        max: 12,
+        step: 1,
+      },
+    },
+    description:
+      'Display a function expression, scalar, vector, or matrix. Values pass through unchanged, so connect Source → Operation → Expression viewer → Plot. Operations show symbols; this viewer shows their results.',
+    source: `defineParameters({
+  name: { type: 'text', label: 'Expression name', default: '' },
+  precision: { type: 'number', label: 'Precision', default: 4, min: 0, max: 12, step: 1 }
+});
+
+function run({ inputs }) {
+  // Display and forward the same signal; never recompute the upstream operation.
+  return inputs.input1 ?? null;
+}`,
+    render: `function render({ state, parameters, calculus }) {
+  const value = state.result;
+  if (value?.kind === 'function' || typeof value === 'string') {
+    try {
+      const tex = calculus.functionTex(value, parameters.name || 'f(x)');
+      return <div style={{width:'100%',height:'100%',padding:10}}><Latex tex={tex} fontSize={24}/></div>;
+    } catch { /* Ordinary strings remain readable as text. */ }
+  }
+  return <div style={{width:'100%',height:'100%',display:'flex',alignItems:'center',gap:8,padding:10}}>
+    {parameters.name && <span>{parameters.name} =</span>}
+    <div style={{flex:1,height:'100%',minWidth:0}}><MathValue value={value} precision={parameters.precision} fontSize={24}/></div>
+  </div>;
+}`,
+  },
+  AreaPlot: {
+    label: 'Area plot',
+    symbol: '▰',
+    category: 'Sinks',
+    value: '',
+    inputs: 1,
+    outputs: 1,
+    inputNames: ['points'],
+    outputNames: ['same points'],
+    description:
+      'Display a shaded area from sampled [x,y] points. Connect the points output of Definite integral. This is a viewer; the integral block only shows ∫.',
+    source: `function run({ inputs }) {
+  const points = inputs.input1 ?? [[0,0],[1,1]];
+  if (!Array.isArray(points) || points.length < 2 || points.length > 1000 || !points.every(point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite))) {
+    throw new Error('Connect sampled [x,y] points from a function or integral.');
+  }
+  return points;
+}`,
+    render: `function render({ state }) {
+  return <MathPlot points={state.result} shade label="Area plot"/>;
+}`,
+  },
   PolynomialFunction: {
     label: 'Polynomial',
     symbol: 'P(x)',
@@ -48,7 +116,7 @@ export const functionRecipes: Record<string, JsRecipe> = {
 function run({ parameters, calculus }) {
   return calculus.polynomial(parameters.coefficients);
 }`,
-    render: formulaRender,
+    render: polynomialDefinitionRender,
   },
   FunctionDefinition: {
     label: 'Function definition',
@@ -184,7 +252,7 @@ function run({ inputs, parameters, calculus }) {
     outputNames: ['signed area', 'points'],
     parameterFields: domainFields,
     description:
-      'Find the signed area under a connected function. Integration bounds and sample count live in Properties. Outputs a number and sampled points, with a shaded plot.',
+      'Find the signed area under a connected function. Integration bounds and sample count live in Properties. Outputs a number and sampled points. Use Expression viewer for the number and Area plot for shading.',
     source: `${declare(domainFields)}
 
 function run({ inputs, parameters, calculus }) {

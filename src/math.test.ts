@@ -1,3 +1,4 @@
+import { operationSymbols } from './operator-presentation';
 import { describe, expect, it } from 'vitest';
 import * as math from './math-library.js';
 await math.ready;
@@ -32,15 +33,15 @@ describe('numeric kernels for a transformer forward pass', () => {
     const normalized = math.layerNorm([[1,2,3],[3,4,5]]);
     expect(normalized[0].reduce((a:number,b:number)=>a+b,0)).toBeCloseTo(0);
   });
-  it('executes every operator default and produces a React math component', async () => {
+  it('executes every operator default and renders its operation symbol', async () => {
     for (const [name, recipe] of Object.entries(jsRecipes).filter(([,r])=>r.category==='Operators')) {
       const node = makeJsNode(name,{x:0,y:0});
       const code = buildBlockModule(node.data.module!, node.data.render!);
       const module = await import(/* @vite-ignore */ `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
       const outputs: unknown[] = [];let rendered: any;
-      const mounted = await module.default({ inputs:{}, state:{}, value:recipe.value, element:{}, modules:{math,tensorMath:math}, emit:(value:unknown)=>outputs.push(value), ui:{ React, MathValue:'math', createRoot:()=>({render:(element:any)=>{rendered=element.type(element.props);},unmount(){}}) } });
+      const mounted = await module.default({ inputs:{}, state:{}, value:recipe.value, element:{}, modules:{math,tensorMath:math}, emit:(value:unknown)=>outputs.push(value), ui:{ React, MathValue:'math', Latex:'math', createRoot:()=>({render:(element:any)=>{rendered=element.type(element.props);},unmount(){}}) } });
       expect(outputs.length, name).toBe(1);
-      expect(React.isValidElement(rendered), name).toBe(true);expect(rendered.props.value).toEqual(outputs[0]);
+      expect(React.isValidElement(rendered), name).toBe(true);expect(rendered.props['data-block-symbol']).toBe(operationSymbols[name].symbol);
       await mounted.destroy();
     }
   });

@@ -163,7 +163,7 @@ it('opens a worked lesson from the current mode and can undo back to the origina
   expect(examples.textContent).not.toContain('Train a linear model');
   await act(async()=>examples.querySelector<HTMLButtonElement>('[aria-label="Open project 2. Polynomial → integral → plots"]')!.click());
   expect(host.querySelector<HTMLInputElement>('[aria-label="Project title"]')!.value).toBe('2. Polynomial → integral → plots');
-  expect(host.querySelectorAll('.react-flow__node')).toHaveLength(4);
+  expect(host.querySelectorAll('.react-flow__node')).toHaveLength(6);
   await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="Undo"]')!.click());
   expect(host.querySelector<HTMLInputElement>('[aria-label="Project title"]')!.value).toBe('Workspace');
   expect(host.querySelectorAll('.react-flow__node')).toHaveLength(1);

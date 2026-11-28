@@ -521,18 +521,19 @@ live HTML exports. The fourth Math lesson demonstrates the full symbolic pipelin
 
 ### Simple function and matrix workflows
 
-In **Math → Examples**, lessons 1 and 2 use the same four-block pattern:
+In **Math → Examples**, lessons 1 and 2 use two matching rows:
 
 ```text
-Polynomial ───────────────→ Plot function (original)
-     └→ Derivative ────────→ Plot function (derivative)
+Polynomial ─────────→ Expression viewer: f(x) ──→ Plot function
+     └→ d/dx ───────→ Expression viewer: f′(x) ─→ Plot function
 ```
 
 Replace Derivative with **Integral** for the antiderivative workflow. Polynomial
 has no input ports: edit its coefficient list in **Properties**. `[0,0,1]` defines
 `x²`; `[0,0,0,1]` defines `x³`. Derivative has an order property, and Integral has
 an integration constant `C`. Both output functions that plug into Plot function.
-**Definite integral** is a separate block for a numeric signed area and shaded plot.
+**Definite integral** is a separate operator for numeric signed area and sampled
+points. Connect its area output to Expression viewer and its points output to Area plot.
 
 Function wires now carry a JSON definition with `kind: 'function'`, expression,
 variable `x`, and finite numeric constants. A Function definition such as
@@ -542,9 +543,9 @@ do not need to be repeated in downstream blocks. Plot bounds and sampling remain
 plot Properties. Plain expression strings from earlier projects still work.
 
 **LaTeX to function** converts an input string (or its LaTeX Property when unwired)
-into the same function signal. The fourth lesson connects a String containing
-`\frac{x^{3}}{3}` to this parser, then branches to an original plot and a derivative
-plot. Supported common notation includes fractions, roots, powers, elementary
+into the same function signal. The fourth lesson sets `\frac{x^{3}}{3}` in the parser’s Properties, then
+branches through separate expression viewers to original and derivative plots.
+An optional String source can also feed its LaTeX input. Supported common notation includes fractions, roots, powers, elementary
 functions, and an optional `f(x)=` prefix. Use explicit `\cdot` for named-constant
 multiplication. Unsupported TeX commands or implicit equations report an error;
 this block parses scalar math notation, not arbitrary LaTeX documents. Nerdamer
@@ -563,3 +564,24 @@ so the examples also work in standalone live HTML without a WebGL dependency.
 
 Earlier coefficient/sampling blocks remain in **Sampled calculus** with explicit
 sample labels. For function → calculus → plot workflows, use **Functions & calculus**.
+
+
+### Operators, expressions, and plots have separate roles
+
+Operator blocks render only the operation symbol: `d/dx`, `∫`, `+`, `×`, `AB`,
+`σ`, and so on. Their code and output signals are unchanged. Polynomial definitions display their actual expression, such as `f(x) = x²`.
+This definition is distinct from a calculation operator: Derivative and Integral
+still display only their operation symbols.
+
+Use **Expression viewer** to show a function formula, scalar, vector, or matrix.
+Set **Expression name** in Properties to `f(x)`, `f'(x)`, `F(x)`, `A`, or another
+label. The viewer passes its input through unchanged, including function constants,
+so it can sit directly before a plot. **Plot function** draws a function;
+**Area plot** shades sampled points from a definite integral. Numeric integration
+therefore uses separate operation, value, and shaded-view blocks.
+
+The first examples use aligned original/result rows. Matrix-product examples put
+an expression viewer after `AB`, and ML examples put value viewers after their
+symbol-only operators. Existing stock render functions are recognized by their
+original fingerprints and upgraded on load; user-written render functions remain
+untouched. Earlier projects keep their calculations, ports, and parameters.

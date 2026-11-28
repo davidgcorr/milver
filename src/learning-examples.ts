@@ -55,6 +55,57 @@ function plot(
   node.height = 260;
   return node;
 }
+function operation(
+  recipe: string,
+  id: string,
+  x: number,
+  y: number,
+  label: string,
+) {
+  const node = block(recipe, id, x, y, label);
+  node.width = 150;
+  node.height = 120;
+  return node;
+}
+function expression(id: string, x: number, y: number, name: string) {
+  const node = properties(block('ExpressionView', id, x, y, name), { name });
+  node.width = 260;
+  node.height = 130;
+  return node;
+}
+function comparison(
+  source: BlockNode,
+  recipe: string,
+  operationId: string,
+  resultName: string,
+) {
+  source.position = { x: 0, y: 140 };
+  source.width = 170;
+  source.height = 120;
+  return {
+    nodes: [
+      source,
+      operation(
+        recipe,
+        operationId,
+        230,
+        300,
+        recipe === 'IntegralFunction' ? 'Integral' : 'Derivative',
+      ),
+      expression('original-expression', 460, 0, 'f(x)'),
+      expression('result-expression', 460, 300, resultName),
+      plot('original-plot', 820, 0, 'Original function'),
+      plot(`${operationId}-plot`, 820, 300, 'Result function'),
+    ],
+    edges: [
+      edge(source.id, 'original-expression'),
+      edge('original-expression', 'original-plot'),
+      edge(source.id, operationId),
+      edge(operationId, 'result-expression'),
+      edge('result-expression', `${operationId}-plot`),
+    ],
+  };
+}
 function matrixView(
   dimension: 2 | 3,
   id: string,
@@ -103,175 +154,130 @@ export const learningExamples: LearningExample[] = [
   {
     id: 'math-curves',
     mode: 'math',
-    level: '1 · Derivative workflow',
+    level: '1 · Derivative',
     description:
-      'A polynomial branches into the original plot and a Derivative block, which feeds its own plot. No coefficient input block: edit the polynomial’s Properties.',
-    goal: 'Select Polynomial → edit coefficients [0,0,1] → compare f(x)=x² with f′(x)=2x. Try [0,0,0,1] for x³.',
-    project: project(
-      '1. Polynomial → derivative → plots',
-      [
-        block(
-          'PolynomialFunction',
-          'polynomial',
-          0,
-          190,
-          '1 · Polynomial · edit Properties',
-        ),
-        block('SymbolicDerivative', 'derivative', 360, 390, '2 · Derivative'),
-        plot('original-plot', 760, 0, '3 · Original function f(x)'),
-        plot('derivative-plot', 760, 360, '4 · Derivative f′(x)'),
-      ],
-      [
-        edge('polynomial', 'original-plot'),
-        edge('polynomial', 'derivative'),
-        edge('derivative', 'derivative-plot'),
-      ],
-    ),
+      'Read the original expression on the top row. The d/dx block on the bottom row computes its derivative; the next viewer shows the result, then a plot draws it.',
+    goal: 'Change Polynomial coefficients in Properties. Operators are symbols; expression viewers show f(x) and f′(x); plots show their curves.',
+    project: (() => {
+      const workflow = comparison(
+        block('PolynomialFunction', 'polynomial', 0, 0, 'Polynomial'),
+        'SymbolicDerivative',
+        'derivative',
+        "f'(x)",
+      );
+      return project(
+        '1. Polynomial → derivative → plots',
+        workflow.nodes,
+        workflow.edges,
+      );
+    })(),
   },
   {
     id: 'math-area',
     mode: 'math',
-    level: '2 · Integral workflow',
+    level: '2 · Integral',
     description:
-      'The same polynomial branches to its original plot and an Integral block. The integral outputs a new function, which connects to another Plot function.',
-    goal: 'For x², the antiderivative is x³/3 + C. Edit coefficients on Polynomial and the integration constant on Integral.',
-    project: project(
-      '2. Polynomial → integral → plots',
-      [
-        block(
-          'PolynomialFunction',
-          'polynomial',
-          0,
-          190,
-          '1 · Polynomial · x²',
-        ),
-        block(
-          'IntegralFunction',
-          'integral',
-          360,
-          390,
-          '2 · Integral · C in Properties',
-        ),
-        plot('original-plot', 760, 0, '3 · Original function f(x)'),
-        plot('integral-plot', 760, 360, '4 · Antiderivative F(x)'),
-      ],
-      [
-        edge('polynomial', 'original-plot'),
-        edge('polynomial', 'integral'),
-        edge('integral', 'integral-plot'),
-      ],
-    ),
+      'Use the same two rows: original expression and plot above; ∫, the antiderivative expression, and its plot below.',
+    goal: 'For x², the result viewer shows F(x)=x³/3 + C. Change coefficients on Polynomial or C on Integral. The ∫ block stays a symbol.',
+    project: (() => {
+      const workflow = comparison(
+        block('PolynomialFunction', 'polynomial', 0, 0, 'Polynomial'),
+        'IntegralFunction',
+        'integral',
+        'F(x)',
+      );
+      return project(
+        '2. Polynomial → integral → plots',
+        workflow.nodes,
+        workflow.edges,
+      );
+    })(),
   },
   {
     id: 'math-sine',
     mode: 'math',
     level: '3 · Function parameters',
     description:
-      'Define a*sin(x) with a=2 in the function’s Properties. The value of a travels with the function, so both plots and the derivative agree.',
-    goal: 'Select the Function definition and change a. Its derivative is a*cos(x). No separate coefficient inputs or duplicated constants on the plots.',
-    project: project(
-      '3. Function parameters → derivative → plots',
-      [
-        properties(
-          block(
-            'FunctionDefinition',
-            'definition',
-            0,
-            190,
-            '1 · f(x)=a·sin(x) · Properties',
-          ),
-          { expression: 'a*sin(x)', a: 2 },
-        ),
-        block(
-          'SymbolicDerivative',
-          'derivative',
-          360,
-          390,
-          '2 · Derivative carries a',
-        ),
-        plot('original-plot', 760, 0, '3 · f(x)', -Math.PI, Math.PI),
-        plot('derivative-plot', 760, 360, '4 · f′(x)', -Math.PI, Math.PI),
-      ],
-      [
-        edge('definition', 'original-plot'),
-        edge('definition', 'derivative'),
-        edge('derivative', 'derivative-plot'),
-      ],
-    ),
+      'The function source owns a in Properties. The original and derivative expressions appear only in their own viewers.',
+    goal: 'Set a in a*sin(x), then compare f(x) and f′(x). The derivative is a*cos(x); both plots inherit the same a.',
+    project: (() => {
+      const source = properties(
+        block('FunctionDefinition', 'definition', 0, 0, 'Function'),
+        { expression: 'a*sin(x)', a: 2 },
+      );
+      const workflow = comparison(
+        source,
+        'SymbolicDerivative',
+        'derivative',
+        "f'(x)",
+      );
+      return project(
+        '3. Function parameters → derivative → plots',
+        workflow.nodes,
+        workflow.edges,
+      );
+    })(),
   },
   {
     id: 'math-symbolic',
     mode: 'math',
-    level: '4 · LaTeX workflow',
+    level: '4 · LaTeX input',
     description:
-      'A text source sends LaTeX into a parser. Its function output can be plotted and differentiated like any other function.',
-    goal: 'Change the text to a fraction, root, or elementary function. The parsed LaTeX x³/3 becomes a real function; its derivative is x².',
-    project: project(
-      '4. LaTeX → function → derivative → plots',
-      [
-        block(
-          'String',
-          'latex-text',
-          0,
-          120,
-          '1 · LaTeX text',
-          '\\frac{x^{3}}{3}',
-        ),
-        block(
-          'LatexFunction',
-          'definition',
-          330,
-          200,
-          '2 · Parse LaTeX to function',
-        ),
-        block(
-          'SymbolicDerivative',
-          'derivative',
-          660,
-          390,
-          '3 · Differentiate the parsed function',
-        ),
-        plot('original-plot', 1030, 0, '4 · Original LaTeX function'),
-        plot('derivative-plot', 1030, 360, '5 · Derivative'),
-      ],
-      [
-        edge('latex-text', 'definition'),
-        edge('definition', 'original-plot'),
-        edge('definition', 'derivative'),
-        edge('derivative', 'derivative-plot'),
-      ],
-    ),
+      'Enter LaTeX in the source’s Properties. The top viewer shows the parsed expression; the bottom viewer shows the derivative after d/dx.',
+    goal: 'Try \\frac{x^{3}}{3}. The original expression is x³/3 and the derivative is x². A text input can also feed the LaTeX block.',
+    project: (() => {
+      const source = properties(
+        block('LatexFunction', 'definition', 0, 0, 'LaTeX to function'),
+        { latex: '\\frac{x^{3}}{3}' },
+      );
+      const workflow = comparison(
+        source,
+        'SymbolicDerivative',
+        'derivative',
+        "f'(x)",
+      );
+      return project(
+        '4. LaTeX → function → derivative → plots',
+        workflow.nodes,
+        workflow.edges,
+      );
+    })(),
   },
   {
     id: 'math-definite',
     mode: 'math',
     level: '5 · Signed area',
     description:
-      'A polynomial feeds a definite integral with a shaded plot. Bounds and sample count are in the integral’s Properties.',
-    goal: 'On [0,1], the area under x² is 1/3. 201 samples give about 0.33334. This numeric area is different from the antiderivative function in lesson 2.',
+      'The expression viewer shows x², the ∫ block computes the definite integral, and two separate viewers show the numeric area and shaded region.',
+    goal: 'Bounds belong to Integral Properties. On [0,1], the area is approximately 1/3. The operator never displays the number or a plot.',
     project: project(
       '5. Function → definite integral → area',
       [
-        block('PolynomialFunction', 'polynomial', 0, 40, '1 · Polynomial · x²'),
+        operation('PolynomialFunction', 'polynomial', 0, 150, 'Polynomial'),
+        expression('original-expression', 240, 150, 'f(x)'),
         properties(
-          block(
+          operation(
             'FunctionIntegral',
             'integral',
-            360,
-            40,
-            '2 · Signed area on [0,1]',
+            600,
+            150,
+            'Definite integral',
           ),
           { min: 0, max: 1 },
         ),
-        block(
-          'GeneralView',
-          'area',
-          760,
-          40,
-          '3 · Numeric area · compare with 1/3',
-        ),
+        expression('area', 850, 0, 'A'),
+        {
+          ...block('AreaPlot', 'area-plot', 850, 230, 'Shaded area'),
+          width: 330,
+          height: 260,
+        },
       ],
-      [edge('polynomial', 'integral'), edge('integral', 'area')],
+      [
+        edge('polynomial', 'original-expression'),
+        edge('original-expression', 'integral'),
+        edge('integral', 'area'),
+        edge('integral', 'area-plot', 1),
+      ],
     ),
   },
   {
@@ -314,15 +320,17 @@ export const learningExamples: LearningExample[] = [
             ],
           },
         ),
-        block('MatrixProduct', 'product', 360, 350, 'A × B · apply B then A'),
+        operation('MatrixProduct', 'product', 330, 400, 'Matrix product'),
+        expression('product-expression', 550, 400, 'AB'),
         matrixView(2, 'view-a', 760, 0, 'A · basis vectors and unit square'),
-        matrixView(2, 'view-product', 760, 400, 'AB · composed transformation'),
+        matrixView(2, 'view-product', 900, 400, 'AB · composed transformation'),
       ],
       [
         edge('matrix-a', 'product'),
         edge('matrix-b', 'product', 0, 1),
         edge('matrix-a', 'view-a'),
-        edge('product', 'view-product'),
+        edge('product', 'product-expression'),
+        edge('product-expression', 'view-product'),
       ],
     ),
   },
@@ -362,15 +370,17 @@ export const learningExamples: LearningExample[] = [
             ],
           },
         ),
-        block('MatrixProduct', 'product', 360, 350, 'A × B · 3D composition'),
+        operation('MatrixProduct', 'product', 330, 400, 'Matrix product'),
+        expression('product-expression', 550, 400, 'AB'),
         matrixView(3, 'view-a', 760, 0, 'A · basis vectors and unit cube'),
-        matrixView(3, 'view-product', 760, 400, 'AB · drag to rotate'),
+        matrixView(3, 'view-product', 900, 400, 'AB · drag to rotate'),
       ],
       [
         edge('matrix-a', 'product'),
         edge('matrix-b', 'product', 0, 1),
         edge('matrix-a', 'view-a'),
-        edge('product', 'view-product'),
+        edge('product', 'product-expression'),
+        edge('product-expression', 'view-product'),
       ],
     ),
   },
@@ -390,10 +400,15 @@ export const learningExamples: LearningExample[] = [
           step: 0.1,
           initial: -1,
         }),
-        block('Gain', 'weight', 350, 60, 'Weight · y = 2x', '2'),
-        block('ReLU', 'activation', 700, 60, 'ReLU · max(0, 2x)'),
+        operation('Gain', 'weight', 340, 90, 'Gain'),
+        operation('ReLU', 'activation', 570, 90, 'ReLU'),
+        expression('output', 800, 80, 'y'),
       ],
-      [edge('input', 'weight'), edge('weight', 'activation')],
+      [
+        edge('input', 'weight'),
+        edge('weight', 'activation'),
+        edge('activation', 'output'),
+      ],
     ),
   },
   {
@@ -411,23 +426,27 @@ export const learningExamples: LearningExample[] = [
           [0],
           [2],
         ]),
-        block('Linear', 'linear', 350, 0, 'Logits · z = 2x + 0', {
+        block('Linear', 'linear', 350, 0, 'Linear projection', {
           a: [[-2], [0], [2]],
           b: [[2]],
           c: [[0]],
         }),
-        block('Sigmoid', 'probabilities', 700, 0, 'Probability · sigmoid(z)'),
+        operation('Sigmoid', 'probabilities', 650, 0, 'Sigmoid'),
+        expression('probability-expression', 900, 0, 'p'),
         block('Matrix', 'targets', 700, 290, 'Target labels · [0,0,1]', [
           [0],
           [0],
           [1],
         ]),
-        block('MeanSquaredError', 'loss', 1050, 130, 'Prediction error · MSE'),
+        operation('MeanSquaredError', 'loss', 1250, 230, 'MSE'),
+        expression('loss-expression', 1480, 230, 'Loss'),
       ],
       [
         edge('features', 'linear'),
         edge('linear', 'probabilities'),
-        edge('probabilities', 'loss'),
+        edge('probabilities', 'probability-expression'),
+        edge('probability-expression', 'loss'),
+        edge('loss', 'loss-expression'),
         edge('targets', 'loss', 0, 1),
       ],
     ),

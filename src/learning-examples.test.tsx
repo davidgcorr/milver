@@ -42,6 +42,9 @@ for(const example of learningExamples)it(`runs and renders connected lesson: ${e
     if(example.id==='math-curves'){
       expect(v.polynomial['out-0'].expression).toBe('x ^ 2');
       expect(v.derivative['out-0'].expression).toBe('2 * x');
+      expect(run.views.derivative.querySelector('[data-block-symbol="d/dx"]')).not.toBeNull();
+      expect(run.views['result-expression'].textContent).toContain('2');
+      expect(v['result-expression']['out-0']).toEqual(v.derivative['out-0']);
       expect(v['original-plot']['out-0'].at(-1)).toEqual([3,9]);
       expect(v['derivative-plot']['out-0'].at(-1)).toEqual([3,6]);
       expect(project.nodes.find(node=>node.id==='polynomial')!.data.ports.filter(port=>port.type==='input')).toEqual([]);
@@ -59,7 +62,7 @@ for(const example of learningExamples)it(`runs and renders connected lesson: ${e
       expect(run.views['original-plot'].querySelector('.function-plot')).not.toBeNull();
     }else if(example.id==='math-definite'){
       expect(v.integral['out-0']).toBeCloseTo(1/3,4);
-      expect(run.views.integral.querySelector('[aria-label="Signed area under curve"]')).not.toBeNull();
+      expect(run.views['area-plot'].querySelector('[aria-label="Signed area under curve"]')).not.toBeNull();
     }else if(example.id==='algebra-2d'){
       expect(v.product['out-0']).toEqual([[1,-1],[1,0]]);
       expect(v['view-product']['out-0'].determinant).toBe(1);
@@ -77,7 +80,7 @@ for(const example of learningExamples)it(`runs and renders connected lesson: ${e
     }else if(example.id==='ml-regression'){
       const model=v.train['out-0'];expect(model.weight).toBeCloseTo(2,4);expect(model.bias).toBeCloseTo(1,4);expect(model.loss).toBeLessThan(1e-8);
       const losses=v.train['out-2'];expect(losses).toHaveLength(101);expect(losses.every((loss:number,i:number)=>i===0 || loss<=losses[i-1])).toBe(true);
-      expect(run.views.train.querySelector('[aria-label="Training loss"]')).not.toBeNull();
+      expect(run.views.loss.querySelector('[aria-label="Line graph"]')).not.toBeNull();
     }
     const exported=await liveConfig(project,[{index:0,path:[],title:project.name,parent:null,canvas:project}]);
     expect(exported!.config.blocks).toHaveLength(project.nodes.length);

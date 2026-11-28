@@ -1,3 +1,4 @@
+import { operationSymbols, definitionSymbols, symbolRender } from './operator-presentation';
 import { algebraRecipes } from './algebra-recipes';
 import type { PropertyField } from './inspector-properties';
 import { functionRecipes } from './function-recipes';
@@ -39,7 +40,8 @@ export const recipeCodeOriginals: Record<string,{source:string;render:string}> =
 for(const[name,recipe]of Object.entries(jsRecipes)){
   const standard=standardRecipes[name];
   recipe.source=completeFunction(standard?.logic??recipe.source,'run');
-  recipe.render=completeFunction(standard?.render??recipe.render??defaultRender,'render');
+  const symbol = operationSymbols[name] ?? definitionSymbols[name];
+  recipe.render=completeFunction(symbol ? symbolRender(symbol) : standard?.render??recipe.render??defaultRender,'render');
   recipeCodeOriginals[name] = {source:recipe.source,render:recipe.render};
   recipe.source = preparedCode(name,'source',recipe.source);
   recipe.render = preparedCode(name,'render',recipe.render);

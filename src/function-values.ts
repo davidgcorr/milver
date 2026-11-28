@@ -194,7 +194,7 @@ export function latexFunction(
     );
   }
 }
-export function functionTex(value: unknown) {
+export function functionTex(value: unknown, name = 'f(x)') {
   const definition = functionOf(value);
-  return 'f(x) = ' + parse(definition.expression).toTex();
+  return name + ' = ' + parse(definition.expression).toTex();
 }

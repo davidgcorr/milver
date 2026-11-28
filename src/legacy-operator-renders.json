@@ -1,0 +1,138 @@
+{
+  "Add": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "Subtract": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "Multiply": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "Divide": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "Power": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "Gain": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "MatMul": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "MatrixProduct": [
+    "d89e02a5",
+    "42fe7cf1"
+  ],
+  "Dot": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "Cross": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "Transpose": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "Reshape": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "TensorContract": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "Linear": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "Softmax": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "Sigmoid": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "GELU": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "ReLU": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "Tanh": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "LayerNorm": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "Attention": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "MeanSquaredError": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "TrainLinear": [
+    "ae60d736",
+    "85018827"
+  ],
+  "SymbolicDerivative": [
+    "b492b5fa",
+    "dfdab021"
+  ],
+  "Derivative": [
+    "da774227",
+    "e4404657"
+  ],
+  "SampledDerivative": [
+    "da774227",
+    "e4404657"
+  ],
+  "IntegralFunction": [
+    "b492b5fa",
+    "dfdab021"
+  ],
+  "FunctionIntegral": [
+    "b7cedce2",
+    "8fe9c845"
+  ],
+  "Integral": [
+    "da774227",
+    "e4404657"
+  ],
+  "SampledIntegral": [
+    "da774227",
+    "e4404657"
+  ],
+  "SolveEquation": [
+    "390fad2e",
+    "1d3e5050"
+  ],
+  "PolynomialFunction": [
+    "b492b5fa",
+    "dfdab021"
+  ],
+  "FunctionDefinition": [
+    "b492b5fa",
+    "dfdab021"
+  ],
+  "LatexFunction": [
+    "b492b5fa",
+    "dfdab021"
+  ]
+}
