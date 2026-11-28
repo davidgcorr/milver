@@ -80,7 +80,7 @@ emit(state.points,'output2');
 await render();`,render:curveRender,
   },
   Polynomial: {
-    inputNames:['coefficients'],outputNames:['points'],label:'Function plot',symbol:'f(x)',category:'Algebra & calculus',inputs:1,outputs:1,value:curveValue,
+    inputNames:['coefficients'],outputNames:['points'],label:'Polynomial samples',symbol:'f(x)',category:'Algebra & calculus',inputs:1,outputs:1,value:curveValue,
     description:'f(x) = Σ cᵢxⁱ. Input: coefficients [c₀,c₁,…]. Output: sampled [x,y] pairs. Fan the same coefficient vector into Derivative or Integral. Connect points to Scatter plot.',
     source:`${polynomialSetup}\n${sampleSetup}
 state.formula = 'f(x) = ' + coefficients.map((c,i)=>c+'·x^'+i).join(' + ');
@@ -90,7 +90,7 @@ emit(state.points);
 await render();`,render:curveRender,
   },
   Derivative: {
-    inputNames:['coefficients'],outputNames:['derivative','points'],label:'Derivative',symbol:'d/dx',category:'Algebra & calculus',inputs:1,outputs:2,value:curveValue,
+    inputNames:['coefficients'],outputNames:['derivative','points'],label:'Polynomial derivative samples',symbol:'d/dx',category:'Algebra & calculus',inputs:1,outputs:2,value:curveValue,
     description:'d(cᵢxⁱ)/dx = i·cᵢxⁱ⁻¹. Exact polynomial differentiation. Output 1: derivative coefficients; output 2: sampled derivative curve.',
     source:`${polynomialSetup}\n${sampleSetup}
 // The constant vanishes; each remaining coefficient is multiplied by its power.
@@ -104,7 +104,7 @@ emit(state.points, 'output2');
 await render();`,render:curveRender,
   },
   Integral: {
-    inputNames:['coefficients'],outputNames:['area','points'],label:'Definite integral',symbol:'∫',category:'Algebra & calculus',inputs:1,outputs:2,value:curveValue,
+    inputNames:['coefficients'],outputNames:['area','points'],label:'Polynomial area samples',symbol:'∫',category:'Algebra & calculus',inputs:1,outputs:2,value:curveValue,
     description:'∫ f(x) dx over [min,max], approximated by trapezoids: Σ (yᵢ+yᵢ₊₁)·Δx/2. Output 1: signed area; output 2: sampled curve. Increase samples to improve accuracy.',
     source:`${polynomialSetup}\n${sampleSetup}
 state.formula = '∫ f(x) dx · [' + min + ', ' + max + ']';

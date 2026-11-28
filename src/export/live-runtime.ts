@@ -19,7 +19,7 @@ export function mountExport(config:ExportRuntimeConfig){
  function execute(){if(disposed)return;if(!ready||busy){pending=true;return;}pending=false;busy=true;runtime.contentWindow?.postMessage({type:'execute',token:runtimeToken,id:1,plan:config.plan,external,mode:'live'},'*');}
  let scheduled=false;
  function schedule(){if(scheduled||disposed)return;scheduled=true;queueMicrotask(()=>{scheduled=false;execute();});}
- function send(record:ReturnType<typeof records.get>){if(!record?.ready)return;const d=record.definition;record.frame.contentWindow?.postMessage({type:'mask-input',inputs:record.inputs,value:d.value,block:d.block,color:d.color,background:d.background},'*');}
+ function send(record:ReturnType<typeof records.get>){if(!record?.ready)return;const d=record.definition;const node=config.plan.nodes.find(node=>node.id===d.id);if(node && Object.keys(node.inputs).some(port=>!Object.hasOwn(record.inputs,port)))return;record.frame.contentWindow?.postMessage({type:'mask-input',inputs:record.inputs,value:d.value,block:d.block,color:d.color,background:d.background},'*');}
  function error(message:string){let banner=document.getElementById('export-runtime-error');if(!banner){banner=document.createElement('div');banner.id='export-runtime-error';banner.setAttribute('role','alert');banner.style.cssText='position:fixed;bottom:38px;left:12px;max-width:80vw;padding:8px;background:#fff1f2;color:#9f1239;font:12px system-ui;z-index:10';document.body.append(banner);}banner.textContent=message;}
  const receive=(event:MessageEvent)=>{
   if(disposed)return;
@@ -37,7 +37,7 @@ export function mountExport(config:ExportRuntimeConfig){
    const previous=external[d.id]??{values:{},events:{}};if(!message.event&&signalsEqual(previous.values[message.port] as Signal,message.value))return;
    external[d.id]={values:{...previous.values,[message.port]:message.value},events:{...previous.events,...(message.event?{[message.port]:(previous.events?.[message.port]??0)+1}:{})}};schedule();
   }
-  if(message.type==='mask-error'){external[d.id]={values:Object.fromEntries((d.options.ports??[]).filter(port=>port.type==='output').map(port=>[port.id,null]))};schedule();}
+  if(message.type==='mask-error'){const values=Object.fromEntries((d.options.ports??[]).filter(port=>port.type==='output').map(port=>[port.id,null]));if(!signalsEqual(external[d.id]?.values as Record<string,Signal> | undefined,values)){external[d.id]={values};schedule();}}
   if(message.type==='mask-value'&&typeof message.value==='string'&&message.value.length<=100000&&message.value!==d.value){d.value=message.value;d.block.value=message.value;const node=config.plan.nodes.find(node=>node.id===d.id);if(node)node.data.value=message.value;send(record);schedule();}
   if(message.type==='mask-state'&&isSignal(message.state)&&message.state&&typeof message.state==='object'&&!Array.isArray(message.state))d.options.state=message.state;
   if(message.type==='mask-property' && typeof message.path==='string' && message.path.startsWith('propertyFields.')) {

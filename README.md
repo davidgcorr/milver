@@ -389,21 +389,19 @@ connections, and editable block code. The selected mode is remembered locally.
 Blocks from different modes can be connected in the same project. **My Blocks**
 remains available in every mode for saved custom definitions.
 
-Math includes scalar arithmetic, algebra, polynomial plots, derivatives, definite
-integrals, and vector/tensor operators. Polynomial blocks accept coefficients in
-ascending powers: `[1, 2, 3]` means `1 + 2x + 3x²`. A Vector source can feed the
-same coefficients to Function plot, Derivative, and Definite integral:
+Math includes scalar arithmetic, function definitions, derivatives, antiderivatives,
+definite integrals, and vector/tensor operators. The primary workflow is
+**Polynomial → Derivative or Integral → Plot function**, branching the Polynomial
+into a second plot to compare the original. Function-specific settings and constants
+live in the source's Properties. Coefficients use ascending powers: `[1,2,3]`
+means `1 + 2x + 3x²`.
 
-- Function plot emits sampled `[x, y]` pairs.
-- Derivative computes exact polynomial coefficients on output 1 and sampled
-  derivative points on output 2. Its coefficients can feed another Derivative.
-- Definite integral emits a signed trapezoidal approximation on output 1 and
-  sampled function points on output 2. Set `min`, `max`, and `samples` in Parameter;
-  more samples improve numerical accuracy. These coefficient-based blocks operate
-  on polynomials. Sample function, Sampled derivative, and Sampled integral also
-  support general finite functions through sampled points.
-- Solve equation accepts a linear or quadratic polynomial and emits its real roots.
-  A negative discriminant emits an empty list; `0 = 0` reports infinitely many roots.
+The **Sampled calculus** compatibility group retains point/coefficient operations:
+Polynomial samples emits `[x,y]` pairs; Polynomial derivative samples emits exact
+derivative coefficients plus sampled points; Polynomial area samples emits a
+trapezoidal signed area and sampled points. Sample function and sampled numerical
+operators also remain available. Solve equation accepts a linear or quadratic
+coefficient vector and emits its real roots.
 
 ML / AI includes tensor operations, ReLU, sigmoid, tanh, GELU, softmax, tokenizers,
 embedding lookup, linear projections, normalization, and single-head scaled
@@ -440,12 +438,10 @@ Open **Examples** in the library (or the **Open … examples** button in Blocks)
 Examples are filtered by mode and ordered by difficulty. Opening a lesson replaces
 its canvas; Undo restores the previous graph.
 
-Math progresses through **Function and derivative**, **Area under a curve**, and
-**Sine, slope, and area**. Integral plots shade the region between the curve and
-zero; values below zero contribute negative signed area. Sample function exposes
-`const f = x => Math.sin(x)` in Code. Change that function and its display label to
-explore another function without evaluating arbitrary strings. Its sampled points
-connect directly to numerical differentiation and integration.
+Math starts with four-block derivative and integral workflows, then introduces
+function-specific constants, LaTeX conversion, definite areas, and animated 2D/3D
+matrix composition. All function settings are edited in Properties; follow the
+numbered blocks and compare the separate original/result plots.
 
 ML / AI progresses through **A single neuron**, **A sigmoid classifier**, and
 **Train a linear model**, then the prepared tokenization, attention, transformer,
@@ -457,7 +453,7 @@ to compare reproducible experiments. MSE checks matching tensor shapes. Keep rat
 small or scale your data if training diverges.
 
 Prepared LaTeX lives in Math; the matrix activation example lives in ML / AI.
-**Other** contains UI, iframe, timing, and Three.js blocks. The seven new lessons are
+**Other** contains UI, iframe, timing, and Three.js blocks. The worked lessons are
 constructed in `src/learning-examples.ts`, using the same recipes as the palette.
 Their graphs, values, rendering, connections, and live export configuration are
 covered by tests.
@@ -507,10 +503,10 @@ with existing blocks; its immediate return value is a snapshot, so read
 Fields declared in code are recreated on restart; remove their declaration as well
 as their Properties field to remove them permanently.
 
-Math mode now includes **Function definition**, **Plot function**, **Symbolic
-derivative**, and **Integrate function**. Define functions as expressions such as
-`sin(x)`, `x^3 + exp(x)`, or `a*x^2`. Add numeric constants to the plotting block's
-Parameters when needed. The bundled math.js API is available as `math` in Code;
+Math mode includes **Polynomial**, **Function definition**, **Derivative**,
+**Integral**, **Plot function**, and **Definite integral**. Define functions as expressions such as
+`sin(x)`, `x^3 + exp(x)`, or `a*x^2`. Add numeric constants to the function definition's
+Properties; they travel with the definition. The bundled math.js API is available as `math` in Code;
 `calculus` provides sampling and trapezoidal integration helpers. Differentiation
 is symbolic; definite integration is numerical. Sampling requires a finite scalar
 function over the chosen interval, so adjust bounds around discontinuities.
@@ -522,3 +518,48 @@ zoom, clipping, resizing, and shaded integral regions. Render can use
 with its plot, as with other controls. The same component powers the prepared
 function, line, scatter, and training-loss plots and is packaged in standalone
 live HTML exports. The fourth Math lesson demonstrates the full symbolic pipeline.
+
+### Simple function and matrix workflows
+
+In **Math → Examples**, lessons 1 and 2 use the same four-block pattern:
+
+```text
+Polynomial ───────────────→ Plot function (original)
+     └→ Derivative ────────→ Plot function (derivative)
+```
+
+Replace Derivative with **Integral** for the antiderivative workflow. Polynomial
+has no input ports: edit its coefficient list in **Properties**. `[0,0,1]` defines
+`x²`; `[0,0,0,1]` defines `x³`. Derivative has an order property, and Integral has
+an integration constant `C`. Both output functions that plug into Plot function.
+**Definite integral** is a separate block for a numeric signed area and shaded plot.
+
+Function wires now carry a JSON definition with `kind: 'function'`, expression,
+variable `x`, and finite numeric constants. A Function definition such as
+`a*sin(x)` gets `a` from its own Properties. The derivative, integral, and plots
+inherit that value; coefficients are not additional graph inputs and constants
+do not need to be repeated in downstream blocks. Plot bounds and sampling remain
+plot Properties. Plain expression strings from earlier projects still work.
+
+**LaTeX to function** converts an input string (or its LaTeX Property when unwired)
+into the same function signal. The fourth lesson connects a String containing
+`\frac{x^{3}}{3}` to this parser, then branches to an original plot and a derivative
+plot. Supported common notation includes fractions, roots, powers, elementary
+functions, and an optional `f(x)=` prefix. Use explicit `\cdot` for named-constant
+multiplication. Unsupported TeX commands or implicit equations report an error;
+this block parses scalar math notation, not arbitrary LaTeX documents. Nerdamer
+provides the LaTeX conversion and symbolic antiderivatives. Some functions do not
+have a supported symbolic antiderivative; use Definite integral for numeric areas.
+
+The two **Linear algebra** examples use matrix definitions, a matrix product,
+and animated 2D/3D views. Matrix values live in their source Properties. `AB`
+means “apply B first, then A,” using column vectors. Views show the original unit
+square/cube as dashed edges, the transformed shape, colored basis vectors, and
+the determinant (signed area/volume scaling). Double-click a viewer to use **Play**
+or the progress scrubber; drag a 3D view to rotate its orthographic camera. The
+underlying transformation calculation is independent of the visualization and
+is exposed as an output for further blocks. Rendering uses portable SVG geometry,
+so the examples also work in standalone live HTML without a WebGL dependency.
+
+Earlier coefficient/sampling blocks remain in **Sampled calculus** with explicit
+sample labels. For function → calculus → plot workflows, use **Functions & calculus**.

@@ -13,6 +13,7 @@ export function ExamplesPanel({mode}:{mode:BlockMode}) {
       const lessons=examples.filter(example=>example.mode===category);
       return lessons.length>0 && <section className="example-track" key={category} aria-label={`${category} examples`}>
         <h3>{category==='math'?'Math':category==='ml'?'ML / AI':'Other'}</h3>
+        {category==='math' && <ol className="example-workflow"><li>Open a simple workflow below.</li><li>Select the source and edit its Properties.</li><li>Follow the wires to compare the result plots.</li><li>Double-click a matrix view to play or rotate it.</li></ol>}
         <div className="project-palette-list">{lessons.map(example=><ProjectPaletteCard key={example.id} project={example.project} description={example.description} goal={example.goal} level={example.level} example open={()=>loadExample(example.id)}/>)}</div>
       </section>;
     })}

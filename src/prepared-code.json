@@ -309,44 +309,114 @@
       "code": "function render({ state }) {\n  // state.result: scalar, vector, matrix or tensor, computed by run().\n  const fontSize = 24;\n  const precision = 4;\n  return <MathValue value={state.result} fontSize={fontSize} precision={precision} />;\n}"
     }
   },
-  "FunctionDefinition": {
+  "PolynomialFunction": {
     "source": {
-      "hash": "1e28fc32",
-      "code": "// Parameter declarations belong above the calculation.\ndefineParameters({\n  expression: {\n    type: 'text',\n    label: 'f(x)',\n    default: 'sin(x)',\n  },\n});\n\n// A function is a definition, not a list of polynomial coefficients.\nfunction run({ parameters, math }) {\n  return math.simplify(parameters.expression).toString();\n}"
+      "hash": "30b78010",
+      "code": "// Settings are Properties, separate from the function signal.\ndefineParameters({\n  coefficients: {\n    type: 'json',\n    label: 'Coefficients [c₀, c₁, c₂, …]',\n    default: [0, 0, 1],\n  },\n});\n\nfunction run({ parameters, calculus }) {\n  return calculus.polynomial(parameters.coefficients);\n}"
     },
     "render": {
-      "hash": "1ef526b6",
-      "code": "function render({ state }) {\n  return <div style={{ padding: 12, fontSize: 18 }}>f(x) = {state.result}</div>;\n}"
+      "hash": "b492b5fa",
+      "code": "function render({ state, calculus }) {\n  return (\n    <div style={{ width: '100%', height: '100%', padding: 12 }}>\n      <Latex tex={calculus.functionTex(state.result)} fontSize={22} />\n    </div>\n  );\n}"
+    }
+  },
+  "FunctionDefinition": {
+    "source": {
+      "hash": "3411d813",
+      "code": "// Settings are Properties, separate from the function signal.\ndefineParameters({\n  expression: {\n    type: 'text',\n    label: 'f(x)',\n    default: 'sin(x)',\n  },\n});\n\nfunction run({ parameters, calculus }) {\n  return calculus.defineFunction(parameters.expression, { ...parameters });\n}"
+    },
+    "render": {
+      "hash": "b492b5fa",
+      "code": "function render({ state, calculus }) {\n  return (\n    <div style={{ width: '100%', height: '100%', padding: 12 }}>\n      <Latex tex={calculus.functionTex(state.result)} fontSize={22} />\n    </div>\n  );\n}"
+    }
+  },
+  "LatexFunction": {
+    "source": {
+      "hash": "627a631",
+      "code": "// Settings are Properties, separate from the function signal.\ndefineParameters({\n  latex: {\n    type: 'text',\n    label: 'LaTeX function',\n    default: '\\\\frac{x^{2}}{2}',\n  },\n});\n\nfunction run({ inputs, parameters, calculus }) {\n  return calculus.latexFunction(inputs.input1 ?? parameters.latex, { ...parameters });\n}"
+    },
+    "render": {
+      "hash": "b492b5fa",
+      "code": "function render({ state, calculus }) {\n  return (\n    <div style={{ width: '100%', height: '100%', padding: 12 }}>\n      <Latex tex={calculus.functionTex(state.result)} fontSize={22} />\n    </div>\n  );\n}"
     }
   },
   "FunctionPlot": {
     "source": {
-      "hash": "395b3410",
-      "code": "// Parameter declarations belong above the calculation.\ndefineParameters({\n  expression: {\n    type: 'text',\n    label: 'f(x)',\n    default: 'sin(x)',\n  },\n  min: {\n    type: 'number',\n    label: 'Minimum x',\n    default: -5,\n  },\n  max: {\n    type: 'number',\n    label: 'Maximum x',\n    default: 5,\n  },\n  samples: {\n    type: 'number',\n    label: 'Samples',\n    default: 201,\n    min: 2,\n    max: 1000,\n    step: 1,\n  },\n});\n\nfunction run({ inputs, parameters, calculus }) {\n  const expression = inputs.input1 ?? parameters.expression;\n\n  // Sampled points remain available to downstream numerical blocks.\n  return calculus.sample(\n    expression,\n    parameters.min,\n    parameters.max,\n    parameters.samples,\n    { ...parameters },\n  );\n}"
+      "hash": "37501572",
+      "code": "// Settings are Properties, separate from the function signal.\ndefineParameters({\n  min: {\n    type: 'number',\n    label: 'Minimum x',\n    default: -3,\n  },\n  max: {\n    type: 'number',\n    label: 'Maximum x',\n    default: 3,\n  },\n  samples: {\n    type: 'number',\n    label: 'Samples',\n    default: 201,\n    min: 2,\n    max: 1000,\n    step: 1,\n  },\n});\n\nfunction run({ inputs, parameters, calculus }) {\n  return calculus.sampleFunction(\n    inputs.input1 ?? 'x^2',\n    parameters.min,\n    parameters.max,\n    parameters.samples,\n  );\n}"
     },
     "render": {
-      "hash": "2bb35d1",
-      "code": "function render({ inputs, parameters }) {\n  // The plotting component handles axes, resizing, tooltips, and interaction.\n  return (\n    <MathPlot\n      expression={inputs.input1 ?? parameters.expression}\n      constants={{ ...parameters }}\n      domain={[parameters.min, parameters.max]}\n    />\n  );\n}"
+      "hash": "cc45c9d9",
+      "code": "function render({ inputs, parameters, calculus }) {\n  const definition = calculus.functionOf(inputs.input1 ?? 'x^2');\n  return (\n    <MathPlot\n      expression={definition.expression}\n      constants={definition.constants}\n      domain={[parameters.min, parameters.max]}\n    />\n  );\n}"
     }
   },
   "SymbolicDerivative": {
     "source": {
-      "hash": "40f18f21",
-      "code": "// Parameter declarations belong above the calculation.\ndefineParameters({\n  expression: {\n    type: 'text',\n    label: 'f(x)',\n    default: 'sin(x)',\n  },\n});\n\nfunction run({ inputs, parameters, math }) {\n  const expression = inputs.input1 ?? parameters.expression;\n\n  // math.js applies symbolic differentiation rules and simplifies the result.\n  return math.derivative(expression, 'x').toString();\n}"
+      "hash": "235d551c",
+      "code": "// Settings are Properties, separate from the function signal.\ndefineParameters({\n  order: {\n    type: 'number',\n    label: 'Derivative order',\n    default: 1,\n    min: 1,\n    max: 4,\n    step: 1,\n  },\n});\n\nfunction run({ inputs, parameters, calculus }) {\n  return calculus.deriveFunction(inputs.input1 ?? 'x^2', parameters.order);\n}"
     },
     "render": {
-      "hash": "e64cf6f8",
-      "code": "function render({ state }) {\n  return <div style={{ padding: 12, fontSize: 18 }}>f′(x) = {state.result}</div>;\n}"
+      "hash": "b492b5fa",
+      "code": "function render({ state, calculus }) {\n  return (\n    <div style={{ width: '100%', height: '100%', padding: 12 }}>\n      <Latex tex={calculus.functionTex(state.result)} fontSize={22} />\n    </div>\n  );\n}"
+    }
+  },
+  "IntegralFunction": {
+    "source": {
+      "hash": "e8fed327",
+      "code": "// Settings are Properties, separate from the function signal.\ndefineParameters({\n  constant: {\n    type: 'number',\n    label: 'Integration constant C',\n    default: 0,\n  },\n});\n\nfunction run({ inputs, parameters, calculus }) {\n  return calculus.integrateFunction(inputs.input1 ?? 'x^2', parameters.constant);\n}"
+    },
+    "render": {
+      "hash": "b492b5fa",
+      "code": "function render({ state, calculus }) {\n  return (\n    <div style={{ width: '100%', height: '100%', padding: 12 }}>\n      <Latex tex={calculus.functionTex(state.result)} fontSize={22} />\n    </div>\n  );\n}"
     }
   },
   "FunctionIntegral": {
     "source": {
-      "hash": "17fca89",
-      "code": "// Parameter declarations belong above the calculation.\ndefineParameters({\n  expression: {\n    type: 'text',\n    label: 'f(x)',\n    default: 'sin(x)',\n  },\n  min: {\n    type: 'number',\n    label: 'Minimum x',\n    default: -5,\n  },\n  max: {\n    type: 'number',\n    label: 'Maximum x',\n    default: 5,\n  },\n  samples: {\n    type: 'number',\n    label: 'Samples',\n    default: 201,\n    min: 2,\n    max: 1000,\n    step: 1,\n  },\n});\n\nfunction run({ inputs, parameters, calculus }) {\n  const expression = inputs.input1 ?? parameters.expression;\n  const points = calculus.sample(\n    expression,\n    parameters.min,\n    parameters.max,\n    parameters.samples,\n    { ...parameters },\n  );\n\n  // Return named outputs; the runtime handles publication and rendering.\n  return {\n    output1: calculus.area(points),\n    output2: points,\n  };\n}"
+      "hash": "ba805054",
+      "code": "// Settings are Properties, separate from the function signal.\ndefineParameters({\n  min: {\n    type: 'number',\n    label: 'Minimum x',\n    default: -3,\n  },\n  max: {\n    type: 'number',\n    label: 'Maximum x',\n    default: 3,\n  },\n  samples: {\n    type: 'number',\n    label: 'Samples',\n    default: 201,\n    min: 2,\n    max: 1000,\n    step: 1,\n  },\n});\n\nfunction run({ inputs, parameters, calculus }) {\n  return calculus.definiteIntegral(\n    inputs.input1 ?? 'x^2',\n    parameters.min,\n    parameters.max,\n    parameters.samples,\n  );\n}"
     },
     "render": {
-      "hash": "6a1aa368",
+      "hash": "b7cedce2",
       "code": "function render({ state }) {\n  return (\n    <div\n      style={{\n        width: '100%',\n        height: '100%',\n        display: 'flex',\n        flexDirection: 'column',\n      }}\n    >\n      <div style={{ flex: 1, minHeight: 110 }}>\n        <MathPlot points={state.result.output2} shade />\n      </div>\n      <small style={{ padding: 8 }}>\n        Signed area ≈ {state.result.output1.toPrecision(6)}\n      </small>\n    </div>\n  );\n}"
+    }
+  },
+  "MatrixDefinition": {
+    "source": {
+      "hash": "cf18058c",
+      "code": "// Matrix settings live in Properties.\ndefineParameters({\n  matrix: {\n    type: 'json',\n    label: 'Matrix (2×2 or 3×3)',\n    default: [\n      [1, 1],\n      [0, 1],\n    ],\n  },\n});\n\nfunction run({ parameters, algebra }) {\n  return algebra.matrix(parameters.matrix);\n}"
+    },
+    "render": {
+      "hash": "d89e02a5",
+      "code": "function render({ state }) {\n  return <MathValue value={state.result} fontSize={24} />;\n}"
+    }
+  },
+  "MatrixProduct": {
+    "source": {
+      "hash": "6ea6d2b3",
+      "code": "function run({ inputs, algebra }) {\n  // Matrix multiplication composes transformations from right to left.\n  return algebra.compose(\n    inputs.input1 ?? [\n      [1, 1],\n      [0, 1],\n    ],\n    inputs.input2 ?? [\n      [0, -1],\n      [1, 0],\n    ],\n  );\n}"
+    },
+    "render": {
+      "hash": "d89e02a5",
+      "code": "function render({ state }) {\n  return <MathValue value={state.result} fontSize={24} />;\n}"
+    }
+  },
+  "MatrixTransform2D": {
+    "source": {
+      "hash": "10bb8e42",
+      "code": "// Matrix settings live in Properties.\ndefineParameters({\n  progress: {\n    type: 'number',\n    label: 'Transformation progress',\n    default: 1,\n    min: 0,\n    max: 1,\n    step: 0.01,\n  },\n});\n\nfunction run({ inputs, parameters, algebra }) {\n  return algebra.transformation(\n    inputs.input1 ?? [\n      [1, 0],\n      [0, 1],\n    ],\n    2,\n  );\n}"
+    },
+    "render": {
+      "hash": "755a080f",
+      "code": "function render({ state, parameters }) {\n  return <MatrixScene transformation={state.result} progress={parameters.progress} />;\n}"
+    }
+  },
+  "MatrixTransform3D": {
+    "source": {
+      "hash": "b472a1de",
+      "code": "// Matrix settings live in Properties.\ndefineParameters({\n  progress: {\n    type: 'number',\n    label: 'Transformation progress',\n    default: 1,\n    min: 0,\n    max: 1,\n    step: 0.01,\n  },\n});\n\nfunction run({ inputs, parameters, algebra }) {\n  return algebra.transformation(\n    inputs.input1 ?? [\n      [1, 0, 0],\n      [0, 1, 0],\n      [0, 0, 1],\n    ],\n    3,\n  );\n}"
+    },
+    "render": {
+      "hash": "755a080f",
+      "code": "function render({ state, parameters }) {\n  return <MatrixScene transformation={state.result} progress={parameters.progress} />;\n}"
     }
   },
   "MeanSquaredError": {

@@ -40,20 +40,34 @@ for(const example of learningExamples)it(`runs and renders connected lesson: ${e
   try {
     const v=run.values;
     if(example.id==='math-curves'){
-      expect(v.derivative['out-0']).toEqual([0,2]);expect(v.function['out-0'].at(-1)).toEqual([3,9]);
-      expect(run.views.derivative.querySelector('svg')).not.toBeNull();
+      expect(v.polynomial['out-0'].expression).toBe('x ^ 2');
+      expect(v.derivative['out-0'].expression).toBe('2 * x');
+      expect(v['original-plot']['out-0'].at(-1)).toEqual([3,9]);
+      expect(v['derivative-plot']['out-0'].at(-1)).toEqual([3,6]);
+      expect(project.nodes.find(node=>node.id==='polynomial')!.data.ports.filter(port=>port.type==='input')).toEqual([]);
     }else if(example.id==='math-area'){
+      const integral=ui.calculus.functionOf(v.integral['out-0']);
+      expect(ui.calculus.compileFunction(integral.expression,integral.constants)(1)).toBeCloseTo(1/3);
+      expect(v['integral-plot']['out-0'].at(-1)[1]).toBeCloseTo(9);
+    }else if(example.id==='math-sine'){
+      expect(v.definition['out-0'].constants).toEqual({a:2});
+      expect(v.derivative['out-0'].constants).toEqual({a:2});
+      expect(v['derivative-plot']['out-0'][100][1]).toBeCloseTo(2);
+    }else if(example.id==='math-symbolic'){
+      expect(v.definition['out-0'].expression).toBe('x ^ 3 / 3');
+      expect(v.derivative['out-0'].expression).toBe('x ^ 2');
+      expect(run.views['original-plot'].querySelector('.function-plot')).not.toBeNull();
+    }else if(example.id==='math-definite'){
       expect(v.integral['out-0']).toBeCloseTo(1/3,4);
       expect(run.views.integral.querySelector('[aria-label="Signed area under curve"]')).not.toBeNull();
-      expect(run.views.area.textContent).toContain('0.33335');
-    }else if(example.id==='math-sine'){
-      expect(v.integral['out-0']).toBeCloseTo(2,3);
-      expect(v.derivative['out-0'][100][1]).toBeCloseTo(0,6);
-      expect(v.derivative['out-0'][0][1]).toBeCloseTo(1,3);
-    }else if(example.id==='math-symbolic'){
-      expect(v.definition['out-0']).toBe('sin(x)');expect(v.derivative['out-0']).toBe('cos(x)');
-      expect(v.integral['out-0']).toBeCloseTo(2,3);
-      expect(run.views.function.querySelector('.function-plot')).not.toBeNull();
+    }else if(example.id==='algebra-2d'){
+      expect(v.product['out-0']).toEqual([[1,-1],[1,0]]);
+      expect(v['view-product']['out-0'].determinant).toBe(1);
+      expect(run.views['view-product'].querySelector('[aria-label="2D matrix transformation"]')).not.toBeNull();
+    }else if(example.id==='algebra-3d'){
+      expect(v.product['out-0']).toEqual([[0.5,-1,0],[1,0,0],[0,0,1.5]]);
+      expect(v['view-product']['out-0'].determinant).toBe(1.5);
+      expect(run.views['view-product'].querySelector('[aria-label="3D matrix transformation"]')).not.toBeNull();
     }else if(example.id==='ml-neuron'){
       expect(v.input['out-0']).toBe(-1);expect(v.weight['out-0']).toBe(-2);expect(v.activation['out-0']).toBe(0);
     }else if(example.id==='ml-classifier'){
@@ -73,7 +87,18 @@ it('supports changing inputs and makes the examples progress from simple graphs 
   const neuron=learningExamples.find(example=>example.id==='ml-neuron')!;
   const run=await execute(neuron.project,{input:'{"min":-3,"max":3,"step":0.1,"initial":1}'});
   try{expect(run.values.activation['out-0']).toBe(2);}finally{await run.dispose();}
-  expect(examplesForMode('math').map(example=>example.id)).toEqual(['math-curves','math-area','math-sine','math-symbolic']);
+  expect(examplesForMode('math').map(example=>example.id)).toEqual(['math-curves','math-area','math-sine','math-symbolic','math-definite','algebra-2d','algebra-3d']);
   expect(examplesForMode('ml').map(example=>example.id)).toEqual(['ml-neuron','ml-classifier','ml-regression','dictionary','attention','transformer','nanogpt']);
   expect(examplesForMode('other').map(example=>example.id)).toEqual(['iframe','interactive']);
+});
+
+it('changing polynomial Properties updates both connected plots without any coefficient input',async()=>{
+  const project=parseDiagram(serializeDiagram(learningExamples.find(example=>example.id==='math-curves')!.project));
+  project.nodes.find(node=>node.id==='polynomial')!.data.parameters!.coefficients=[0,0,0,1];
+  const run=await execute(project);
+  try{
+    expect(run.values.derivative['out-0'].expression).toBe('3 * x ^ 2');
+    expect(run.values['original-plot']['out-0'].at(-1)).toEqual([3,27]);
+    expect(run.values['derivative-plot']['out-0'].at(-1)).toEqual([3,27]);
+  }finally{await run.dispose();}
 });

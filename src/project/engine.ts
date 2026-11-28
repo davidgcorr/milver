@@ -1,3 +1,4 @@
+import { isWireValue } from './wire-value';
 import { signalReplacer } from '../signal-json';
 import type { ProjectPlan, RuntimeNode } from './graph';
 import type { Namespace } from './loader';
@@ -59,6 +60,9 @@ export class ProjectEngine {
     this.disposed.add(value);
     const disposer = typeof value.dispose === 'function' ? value.dispose : typeof value.destroy === 'function' ? value.destroy : undefined;
     if (disposer) await Reflect.apply(disposer, value, []);
+  }
+  private wireSnapshot(value: unknown, slice = 0): Signal {
+    return isWireValue(value) ? value : this.snapshot(value, slice);
   }
   snapshot(value: unknown, slice = 0, depth = 0): Signal {
     try { return this.describeSnapshot(value, slice, depth); } catch { return '[Uninspectable value]'; }
@@ -146,7 +150,7 @@ export class ProjectEngine {
       return cell;
     };
     for (const id of [...byId.keys()].sort()) await visit(id);
-    for (const [id, cell] of completed) { const slice = byId.get(id)?.data.renderer?.slice ?? 0; results[id].inputs = Object.fromEntries(Object.entries(rawInputs.get(id) ?? {}).map(([k, v]) => [k, this.snapshot(v, slice)])); results[id].outputs = Object.fromEntries(Object.entries(cell.outputs).filter(([k]) => k !== '$trigger').map(([k, v]) => [k, this.snapshot(v, slice)])); }
+    for (const [id, cell] of completed) { const slice = byId.get(id)?.data.renderer?.slice ?? 0; results[id].inputs = Object.fromEntries(Object.entries(rawInputs.get(id) ?? {}).map(([k, v]) => [k, this.wireSnapshot(v, slice)])); results[id].outputs = Object.fromEntries(Object.entries(cell.outputs).filter(([k]) => k !== '$trigger').map(([k, v]) => [k, this.wireSnapshot(v, slice)])); }
     return { nodes: results, tick: this.tick, ms: performance.now() - started, catalog: this.catalog };
   }
   private async evaluate(node: RuntimeNode, inputs: Record<string, unknown>, aliases: Record<string, unknown>, external: ExternalValue | undefined, previous: Cell | undefined, same: boolean | undefined, mode: 'live' | 'step'): Promise<Record<string, unknown>> {

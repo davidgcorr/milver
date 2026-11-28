@@ -39,7 +39,7 @@ export function buildBlockModule(logic: string, renderSource: string, renderEnab
   let { inputs = {}, variables = {}, value } = api;
   const { element, state = {}, modules = {}, emit, emitEvent, setValue: persistValue, setProperty, wasm, ports, renderer } = api;
   let block = { ...api.block, value, state };
-  const { React, Button, Slider, Select, SelectTrigger, SelectValue, SelectContent, SelectItem, Latex, MathValue, MathPlot, math, calculus, Iframe, BlockRenderBoundary, latex, describeValue, formatValue } = api.ui ?? {};
+  const { React, Button, Slider, Select, SelectTrigger, SelectValue, SelectContent, SelectItem, Latex, MathValue, MathPlot, MatrixScene, math, calculus, algebra, Iframe, BlockRenderBoundary, latex, describeValue, formatValue } = api.ui ?? {};
   const { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } = React ?? {};
   const actions = {};
   let rerun = false;

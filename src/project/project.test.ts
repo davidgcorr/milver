@@ -233,3 +233,15 @@ it('recomputes a pure code operation when a custom parameter changes',async()=>{
     expect(result.nodes[nodeKey([],code.id)].cached).toBe(false);
   }finally{await engine.dispose();}
 });
+it('routes portable function definitions as wire data while keeping class inspector previews',async()=>{
+  const source=makeNode('javascript',{x:0,y:0},'function-source');
+  const sink=makeNode('javascript',{x:300,y:0},'function-sink');
+  const project=diagram([source,sink],[{id:'f-wire',source:source.id,target:sink.id,sourceHandle:'out-0',targetHandle:'in-0'}],[]);
+  const definition={kind:'function',variable:'x',expression:'a * x ^ 2',constants:{a:2}};
+  const engine=new ProjectEngine({},[]);
+  try{
+    const result=await engine.execute(compileProject(project),{[nodeKey([],source.id)]:{values:{'out-0':definition}}});
+    expect(result.nodes[nodeKey([],source.id)].outputs['out-0']).toEqual(definition);
+    expect(result.nodes[nodeKey([],sink.id)].inputs['in-0']).toEqual(definition);
+  }finally{await engine.dispose();}
+});

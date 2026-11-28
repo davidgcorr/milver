@@ -1,3 +1,4 @@
+import { algebraRecipes } from './algebra-recipes';
 import type { PropertyField } from './inspector-properties';
 import { functionRecipes } from './function-recipes';
 import { preparedCode } from './format-prepared-code';
@@ -16,7 +17,7 @@ import {standardRecipes} from './standard-recipes';
 export const exampleWasm = 'AGFzbQEAAAABBwFgAn9/AX8DAgEABwcBA2FkZAAACgkBBwAgACABags=';
 export type JsRecipe = { description?: string; parameterFields?: Record<string,PropertyField>; inputNames?: string[]; outputNames?: string[]; label: string; symbol: string; category: string; source: string; render?: string; value: string; inputs: number; outputs: number };
 export const jsRecipes: Record<string, JsRecipe> = {
-  ...operatorRecipes, ...sinkRecipes, ...learningRecipes, ...functionRecipes, ...mlLearningRecipes, ...tokenizerRecipes, ...dataSourceRecipes, ...interactiveRecipes, ...iframeRecipes,
+  ...operatorRecipes, ...sinkRecipes, ...learningRecipes, ...functionRecipes, ...algebraRecipes, ...mlLearningRecipes, ...tokenizerRecipes, ...dataSourceRecipes, ...interactiveRecipes, ...iframeRecipes,
   ...Object.fromEntries(['DOM','LaTeX','Three.js'].map(label => [label, { label: label === 'DOM' ? 'Module' : `${label} example`, symbol: label === 'DOM' ? 'JS' : label === 'LaTeX' ? 'ƒ' : '3D', category: 'JavaScript code blocks', source:'', value: '1', inputs: 1, outputs: 1 }])),
   MatrixActivation: {label:'Matrix activation controls',symbol:'αβ',category:'Examples',source:'',value:'[[-3,-2,-1,0,1,2],[3,-4,5,-6,7,-8],[0,2,-2,4,-4,6]]',inputs:1,outputs:1},
   Number: { label: 'Number', symbol: '123', category: 'JavaScript datatypes', source: '', value: '1', inputs: 0, outputs: 1 },

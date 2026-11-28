@@ -36,6 +36,7 @@
     "katex": "^0.19.1",
     "lucide-react": "^0.468.0",
     "mathjs": "^15.3.0",
+    "nerdamer": "^2.1.0",
     "prettier": "^3.10.1",
     "radix-ui": "^1.8.1",
     "react": "^19.0.0",

@@ -1,5 +1,10 @@
+export { MatrixScene } from './components/matrix-scene';
+export { algebra } from './linear-algebra';
 export { MathPlot } from './components/math-plot';
-export { math, calculus } from './calculus';
+import { math, calculus as numericCalculus } from './calculus';
+import * as functions from './function-values';
+export { math };
+export const calculus = { ...numericCalculus, ...functions };
 import { describeValue, formatValue } from './value-renderer';
 import { isSignal, type Signal } from './runtime';
 import { stringifySignal, parseSignal } from './signal-json';

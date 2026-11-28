@@ -61,7 +61,7 @@ it('groups examples and saved blocks into collapsible sections without the old i
   expect(sections.map(button=>button.textContent)).toEqual(['Saved Blocks','My Projects']);
   expect(panel.querySelectorAll('.project-palette-card')).toHaveLength(0);
   await act(async()=>host.querySelector<HTMLButtonElement>('#library-tab-examples')!.click());
-  expect(host.querySelectorAll('#library-panel-examples .project-palette-card')).toHaveLength(13);
+  expect(host.querySelectorAll('#library-panel-examples .project-palette-card')).toHaveLength(16);
   await act(async()=>sections[1].click());
   expect(sections[1].getAttribute('aria-expanded')).toBe('false');
 }));
@@ -159,11 +159,11 @@ it('opens a worked lesson from the current mode and can undo back to the origina
   expect(blocks.textContent).toContain('LaTeX');expect(blocks.textContent).not.toContain('Three.js');
   await act(async()=>host.querySelector<HTMLButtonElement>('.open-mode-examples')!.click());
   const examples=host.querySelector('#library-panel-examples')!;
-  expect(examples.querySelectorAll('.project-palette-card')).toHaveLength(4);
+  expect(examples.querySelectorAll('.project-palette-card')).toHaveLength(7);
   expect(examples.textContent).not.toContain('Train a linear model');
-  await act(async()=>examples.querySelector<HTMLButtonElement>('[aria-label="Open project 2. Area under a curve"]')!.click());
-  expect(host.querySelector<HTMLInputElement>('[aria-label="Project title"]')!.value).toBe('2. Area under a curve');
-  expect(host.querySelectorAll('.react-flow__node')).toHaveLength(3);
+  await act(async()=>examples.querySelector<HTMLButtonElement>('[aria-label="Open project 2. Polynomial → integral → plots"]')!.click());
+  expect(host.querySelector<HTMLInputElement>('[aria-label="Project title"]')!.value).toBe('2. Polynomial → integral → plots');
+  expect(host.querySelectorAll('.react-flow__node')).toHaveLength(4);
   await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="Undo"]')!.click());
   expect(host.querySelector<HTMLInputElement>('[aria-label="Project title"]')!.value).toBe('Workspace');
   expect(host.querySelectorAll('.react-flow__node')).toHaveLength(1);
