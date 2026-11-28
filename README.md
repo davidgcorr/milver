@@ -513,10 +513,12 @@ Properties; they travel with the definition. The bundled math.js API is availabl
 is symbolic; definite integration is numerical. Sampling requires a finite scalar
 function over the chosen interval, so adjust bounds around discontinuities.
 
+**Plot function** starts with empty axes. In **Properties → Inputs & outputs**, click **+ Input** to add another trace, then connect a function to that port. Each connected input has its own color; multiple traces share axes and show a legend using port names. Disconnecting an input removes its trace. The points output remains a single points array for one trace and becomes an array of points arrays for multiple traces.
+
 The bundled function-plot library supplies axes, ticks, a grid, coordinate tips,
 zoom, clipping, resizing, and shaded integral regions. Render can use
 `<MathPlot expression="sin(x)" domain={[-5, 5]} />` or
-`<MathPlot points={state.points} shade />`. Double-click a canvas block to interact
+`<MathPlot points={state.points} shade />`. Use `<MathPlot traces={[{ expression: "x^2", label: "Original" }, { expression: "2*x", label: "Derivative" }]} />` to share axes between traces. Double-click a canvas block to interact
 with its plot, as with other controls. The same component powers the prepared
 function, line, scatter, and training-loss plots and is packaged in standalone
 live HTML exports. The fourth Math lesson demonstrates the full symbolic pipeline.

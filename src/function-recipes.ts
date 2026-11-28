@@ -221,22 +221,41 @@ function run({ inputs, parameters, calculus }) {
     outputNames: ['points'],
     parameterFields: domainFields,
     description:
-      'Connect any function, derivative, or integral. Bounds and sampling are in Properties. Function coefficients and constants belong to the upstream definition. Without a connection, previews x².',
+      'Connect functions, derivatives, or integrals. Add input ports for more traces; each connected input gets its own color and label on shared axes. Unconnected inputs stay empty. Bounds and sampling are in Properties. One trace outputs its points; multiple traces output one points array per trace.',
     source: `${declare(domainFields)}
 
-function run({ inputs, parameters, calculus }) {
-  return calculus.sampleFunction(
-    inputs.input1 ?? 'x^2',
-    parameters.min,
-    parameters.max,
-    parameters.samples
-  );
+const traceColors = ['#2563eb', '#ea580c', '#8b5cf6', '#059669', '#db2777', '#0891b2'];
+
+function run({ inputs, ports, block, parameters, calculus, setState }) {
+  // Read each port once by ID; named input aliases refer to the same signal.
+  const inputPorts = (block.ports ?? ports).filter(port => port.type === 'input');
+  const traces = inputPorts.flatMap((port, index) => {
+    const signal = inputs[port.id];
+    if (signal == null || signal === '') return [];
+
+    const definition = calculus.functionOf(signal);
+    const points = calculus.sampleFunction(
+      definition,
+      parameters.min,
+      parameters.max,
+      parameters.samples
+    );
+    return [{
+      expression: definition.expression,
+      constants: definition.constants,
+      points,
+      label: port.name || port.variable || 'Function ' + (index + 1),
+      color: traceColors[index % traceColors.length]
+    }];
+  });
+
+  setState({ traces });
+  // Preserve the original points output when plotting a single function.
+  return traces.length <= 1 ? (traces[0]?.points ?? []) : traces.map(trace => trace.points);
 }`,
-    render: `function render({ inputs, parameters, calculus }) {
-  const definition = calculus.functionOf(inputs.input1 ?? 'x^2');
+    render: `function render({ state, parameters }) {
   return <MathPlot
-    expression={definition.expression}
-    constants={definition.constants}
+    traces={state.traces ?? []}
     domain={[parameters.min, parameters.max]}
   />;
 }`,

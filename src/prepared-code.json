@@ -371,12 +371,12 @@
   },
   "FunctionPlot": {
     "source": {
-      "hash": "37501572",
-      "code": "// Settings are Properties, separate from the function signal.\ndefineParameters({\n  min: {\n    type: 'number',\n    label: 'Minimum x',\n    default: -3,\n  },\n  max: {\n    type: 'number',\n    label: 'Maximum x',\n    default: 3,\n  },\n  samples: {\n    type: 'number',\n    label: 'Samples',\n    default: 201,\n    min: 2,\n    max: 1000,\n    step: 1,\n  },\n});\n\nfunction run({ inputs, parameters, calculus }) {\n  return calculus.sampleFunction(\n    inputs.input1 ?? 'x^2',\n    parameters.min,\n    parameters.max,\n    parameters.samples,\n  );\n}"
+      "hash": "4b52a4a9",
+      "code": "// Settings are Properties, separate from the function signal.\ndefineParameters({\n  min: {\n    type: 'number',\n    label: 'Minimum x',\n    default: -3,\n  },\n  max: {\n    type: 'number',\n    label: 'Maximum x',\n    default: 3,\n  },\n  samples: {\n    type: 'number',\n    label: 'Samples',\n    default: 201,\n    min: 2,\n    max: 1000,\n    step: 1,\n  },\n});\n\nconst traceColors = ['#2563eb', '#ea580c', '#8b5cf6', '#059669', '#db2777', '#0891b2'];\n\nfunction run({ inputs, ports, block, parameters, calculus, setState }) {\n  // Read each port once by ID; named input aliases refer to the same signal.\n  const inputPorts = (block.ports ?? ports).filter((port) => port.type === 'input');\n  const traces = inputPorts.flatMap((port, index) => {\n    const signal = inputs[port.id];\n    if (signal == null || signal === '') return [];\n\n    const definition = calculus.functionOf(signal);\n    const points = calculus.sampleFunction(\n      definition,\n      parameters.min,\n      parameters.max,\n      parameters.samples,\n    );\n    return [\n      {\n        expression: definition.expression,\n        constants: definition.constants,\n        points,\n        label: port.name || port.variable || 'Function ' + (index + 1),\n        color: traceColors[index % traceColors.length],\n      },\n    ];\n  });\n\n  setState({ traces });\n  // Preserve the original points output when plotting a single function.\n  return traces.length <= 1\n    ? (traces[0]?.points ?? [])\n    : traces.map((trace) => trace.points);\n}"
     },
     "render": {
-      "hash": "cc45c9d9",
-      "code": "function render({ inputs, parameters, calculus }) {\n  const definition = calculus.functionOf(inputs.input1 ?? 'x^2');\n  return (\n    <MathPlot\n      expression={definition.expression}\n      constants={definition.constants}\n      domain={[parameters.min, parameters.max]}\n    />\n  );\n}"
+      "hash": "58025165",
+      "code": "function render({ state, parameters }) {\n  return (\n    <MathPlot traces={state.traces ?? []} domain={[parameters.min, parameters.max]} />\n  );\n}"
     }
   },
   "SymbolicDerivative": {
