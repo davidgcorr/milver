@@ -72,8 +72,8 @@ describe('publication exports', () => {
   it('builds offline HTML with keyboard navigation and parent links', async () => {
     const d = exampleDiagram(); d.nodes.push(makeNode('subsystem', { x: 0, y: 600 }, 'parent'));
     const html = await exportHtml(d, [], { ...options, scope: 'system' });
-    expect(html).toContain('data-enter="1"'); expect(html).toContain('id="arrow-0"'); expect(html).toContain('id="arrow-1"');
-    expect(html).toContain('url(#arrow-1)'); expect(html).toContain('MIT License');
+    expect(html).toContain('data-enter="1"'); expect(html).toContain('id="grid-0"'); expect(html).toContain('id="grid-1"');
+    expect(html).toContain('data-flow-direction="target"'); expect(html).toContain('MIT License');
     expect(html).not.toContain('<script src=');
     expect(html).toContain("event.key==='Escape'");
     expect(await exportHtml(d, [], options)).not.toContain('data-enter="1"');

@@ -73,6 +73,12 @@ for(const example of learningExamples)it(`runs and renders connected lesson: ${e
       expect(run.views['view-product'].querySelector('[aria-label="3D matrix transformation"]')).not.toBeNull();
     }else if(example.id==='ml-neuron'){
       expect(v.input['out-0']).toBe(-1);expect(v.weight['out-0']).toBe(-2);expect(v.activation['out-0']).toBe(0);
+      expect(v['before-plot']['out-0']).toEqual([-2,-2]);expect(v['after-plot']['out-0']).toEqual([-2,0]);
+      expect(run.views['before-plot'].querySelector('[aria-label="Before ReLU"]')).not.toBeNull();
+      expect(run.views['after-plot'].querySelector('[aria-label="After ReLU"]')).not.toBeNull();
+      const before=run.views['before-plot'].querySelector('[data-live-point]')!;
+      const after=run.views['after-plot'].querySelector('[data-live-point]')!;
+      expect(Number(before.getAttribute('cy'))).toBeGreaterThan(Number(after.getAttribute('cy')));
     }else if(example.id==='ml-classifier'){
       const probabilities=v.probabilities['out-0'];
       expect(probabilities[0][0]).toBeCloseTo(0.017986,5);expect(probabilities[1][0]).toBe(0.5);
@@ -89,7 +95,11 @@ for(const example of learningExamples)it(`runs and renders connected lesson: ${e
 it('supports changing inputs and makes the examples progress from simple graphs to larger models',async()=>{
   const neuron=learningExamples.find(example=>example.id==='ml-neuron')!;
   const run=await execute(neuron.project,{input:'{"min":-3,"max":3,"step":0.1,"initial":1}'});
-  try{expect(run.values.activation['out-0']).toBe(2);}finally{await run.dispose();}
+  try{expect(run.values.activation['out-0']).toBe(2);
+    expect(run.values['before-plot']['out-0']).toEqual([2,2]);expect(run.values['after-plot']['out-0']).toEqual([2,2]);
+    const marker=(id:string)=>{const point=run.views[id].querySelector('[data-live-point]')!;return [point.getAttribute('cx'),point.getAttribute('cy')];};
+    expect(marker('before-plot')).toEqual(marker('after-plot'));
+  }finally{await run.dispose();}
   expect(examplesForMode('math').map(example=>example.id)).toEqual(['math-curves','math-area','math-sine','math-symbolic','math-definite','algebra-2d','algebra-3d']);
   expect(examplesForMode('ml').map(example=>example.id)).toEqual(['ml-neuron','ml-classifier','ml-regression','dictionary','attention','transformer','nanogpt']);
   expect(examplesForMode('other').map(example=>example.id)).toEqual(['iframe','interactive']);
@@ -103,5 +113,15 @@ it('changing polynomial Properties updates both connected plots without any coef
     expect(run.values.derivative['out-0'].expression).toBe('3 * x ^ 2');
     expect(run.values['original-plot']['out-0'].at(-1)).toEqual([3,27]);
     expect(run.values['derivative-plot']['out-0'].at(-1)).toEqual([3,27]);
+  }finally{await run.dispose();}
+});
+
+it('plots zero consistently at the ReLU knee',async()=>{
+  const neuron=learningExamples.find(example=>example.id==='ml-neuron')!;
+  const run=await execute(neuron.project,{input:'{"min":-3,"max":3,"step":0.1,"initial":0}'});
+  try{
+    expect(run.values['before-plot']['out-0']).toEqual([0,0]);
+    expect(run.values['after-plot']['out-0']).toEqual([0,0]);
+    expect(run.values.output['out-0']).toBe(0);
   }finally{await run.dispose();}
 });

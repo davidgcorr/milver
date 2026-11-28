@@ -1,3 +1,4 @@
+import { layoutConnections } from './connection-layout';
 import { modeById } from './block-modes';
 import { ModeSelector } from './components/mode-selector';
 import { downloadBlob } from './export/download';
@@ -24,7 +25,7 @@ import { withMath } from './default-libraries';
 import { controlledPaths, type ControlledPath } from './block-code';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import {
-  ReactFlow, ReactFlowProvider, Background, BackgroundVariant, MiniMap, MarkerType, ConnectionLineType,
+  ReactFlow, ReactFlowProvider, Background, BackgroundVariant, MiniMap, ConnectionLineType,
   applyNodeChanges, applyEdgeChanges, addEdge, useReactFlow,
   type Connection, type Edge, type OnNodesChange, type OnEdgesChange,
 } from '@xyflow/react';
@@ -127,6 +128,7 @@ function Editor() {
   const flow = useReactFlow<BlockNode>();
   const canvas = canvasAt(document, path);
   const nodes = canvas.nodes; const edges = canvas.edges;
+  const connectionLayouts = useMemo(() => layoutConnections({ nodes, edges }), [nodes, edges]);
   const selected = nodes.find(n => n.selected);
   const selectedEdge = edges.find(e => e.selected);
   const runtimeExternal = useMemo(() => Object.fromEntries(Object.entries(emitted).map(([id, values]) => [id, { values, events: eventCounters[id] ?? {} }])), [emitted, eventCounters]);
@@ -488,13 +490,13 @@ function Editor() {
     const bridge=installBrowserMcp(adapter);return()=>bridge.dispose();
   },[]);
 
-  return <TooltipProvider delayDuration={250}><RoughContext.Provider value={{ enabled: theme.rough === true, roughness: theme.roughness ?? 1, radius: Math.max(0, theme.radius - 1) }}><ProjectContext.Provider value={{ myBlocks: document.myBlocks ?? [], saveBlock, insertSavedBlock, openProject: next => { snapshot(); goTo([]); replace(next); }, removeSavedBlock: id => { snapshot(); replace({ ...documentRef.current, myBlocks: documentRef.current.myBlocks?.filter(b => b.id !== id) }); }, moduleSources:document.moduleSources, modules: document.modules ?? [], catalog: projectRuntime.result?.catalog ?? [], values: projectValues, loadExample: id => { const example=exampleProjects.find(example=>example.id===(id ?? 'transformer')); if (!example) return; snapshot(); goTo([]); replace(parseDiagram(example.json)); if(window.innerWidth<700)setUI(u=>({...u,library:false})); setTimeout(()=>void flow.fitView({padding:{left:window.innerWidth>=700&&ui.library?'300px':'30px',right:'35px',top:'100px',bottom:'90px'},maxZoom:1,duration:150}),50); }, createModule: createProjectModule, updateModule: updateProjectModule, removeModule: removeProjectModule, addBlock: addProjectBlock }}><PreviewContext.Provider value={{ values: preview, emit, setValue: setSourceValue, saveState: saveBlockState, setProperty: setCodeProperty, report: reportMask }}><FlowContext.Provider value={{ update: updateEdge, snapshot }}><BlockContext.Provider value={{ snapshot, enter, movePort, setHeader: (id, showHeader) => editCanvas(c => ({ ...c, nodes: c.nodes.map(n => n.id === id ? { ...n, data: { ...n.data, visuals: { ...n.data.visuals, showHeader } } } : n) })) }}><main className={`milver-workspace ${theme.rough ? 'rough-mode' : ''}`} aria-label="milver block diagram editor">
+  return <TooltipProvider delayDuration={250}><RoughContext.Provider value={{ enabled: theme.rough === true, roughness: theme.roughness ?? 1, radius: Math.max(0, theme.radius - 1) }}><ProjectContext.Provider value={{ myBlocks: document.myBlocks ?? [], saveBlock, insertSavedBlock, openProject: next => { snapshot(); goTo([]); replace(next); }, removeSavedBlock: id => { snapshot(); replace({ ...documentRef.current, myBlocks: documentRef.current.myBlocks?.filter(b => b.id !== id) }); }, moduleSources:document.moduleSources, modules: document.modules ?? [], catalog: projectRuntime.result?.catalog ?? [], values: projectValues, loadExample: id => { const example=exampleProjects.find(example=>example.id===(id ?? 'transformer')); if (!example) return; snapshot(); goTo([]); replace(parseDiagram(example.json)); if(window.innerWidth<700)setUI(u=>({...u,library:false})); setTimeout(()=>void flow.fitView({padding:{left:window.innerWidth>=700&&ui.library?'300px':'30px',right:'35px',top:'100px',bottom:'90px'},maxZoom:1,duration:150}),50); }, createModule: createProjectModule, updateModule: updateProjectModule, removeModule: removeProjectModule, addBlock: addProjectBlock }}><PreviewContext.Provider value={{ values: preview, emit, setValue: setSourceValue, saveState: saveBlockState, setProperty: setCodeProperty, report: reportMask }}><FlowContext.Provider value={{ update: updateEdge, snapshot, layouts: connectionLayouts }}><BlockContext.Provider value={{ snapshot, enter, movePort, interact: () => { setAppearanceOpen(false); setUI(u => ({ ...u, inspector: false })); }, setHeader: (id, showHeader) => editCanvas(c => ({ ...c, nodes: c.nodes.map(n => n.id === id ? { ...n, data: { ...n.data, visuals: { ...n.data.visuals, showHeader } } } : n) })) }}><main className={`milver-workspace ${theme.rough ? 'rough-mode' : ''}`} aria-label="milver block diagram editor">
     <ReactFlow<BlockNode> style={{ background: canvasBackground(theme) }}
       nodes={nodes} edges={edges.map(e => ({ ...e, type: 'recipe', data: { route: e.type === 'default' ? 'bezier' : 'smoothstep', ...e.data } }))} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
       onConnect={connect} isValidConnection={validConnection} onDrop={onDrop}
       onDragOver={event => { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; }}
       onNodeDragStart={() => { snapshot(); setUI(u => ({ ...u, inspector: false })); }} onSelectionDragStart={() => { snapshot(); setUI(u => ({ ...u, inspector: false })); }}
-      onNodeClick={() => { setActivePort(null); setUI(u => ({ ...u, inspector: true })); }} onNodeDoubleClick={(_, node) => enter(node.id)}
+      onNodeClick={event => { setActivePort(null); const interacting = event.target instanceof Element && !!event.target.closest('.block-editing'); setUI(u => ({ ...u, inspector: !interacting })); }} onNodeDoubleClick={(_, node) => enter(node.id)}
       onPaneClick={() => setActivePort(null)}
       onPointerDownCapture={event => { if(mode==='pan'){const viewport=canvasAt(documentRef.current,pathRef.current).viewport;panStart.current={x:viewport.x,y:viewport.y,pointer:event.pointerId};} }}
       viewport={canvas.viewport} onViewportChange={viewport => {
@@ -504,7 +506,7 @@ function Editor() {
       minZoom={0.15} maxZoom={2.5} snapToGrid={ui.snap} snapGrid={[20, 20]}
       panOnDrag={mode === 'pan' ? true : [1, 2]} selectionOnDrag={mode === 'select'} nodesDraggable={mode === 'select'}
       connectionLineType={ConnectionLineType.SmoothStep} colorMode={theme.mode}
-      defaultEdgeOptions={{ type: 'smoothstep', markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18, color: 'var(--muted-foreground)' }, style: { stroke: 'var(--muted-foreground)', strokeWidth: 1.5 } }}
+      defaultEdgeOptions={{ type: 'smoothstep' }}
       deleteKeyCode={null} fitView={initial.fit} fitViewOptions={{ padding: 0.35, maxZoom: 1 }} proOptions={{ hideAttribution: true }}
     >
       {theme.showGrid !== false && <Background bgColor="transparent" variant={BackgroundVariant.Dots} color="var(--grid-color)" gap={20} size={1}/>}

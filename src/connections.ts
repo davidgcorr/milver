@@ -23,8 +23,21 @@ function basePath(ends: PathEnds, settings: FlowSettings = {}, radius=8): string
 }
 
 export type RoutePoint = { x: number; y: number };
-function distinct(points: RoutePoint[]): RoutePoint[] {
-  return points.filter((point,i)=>!i||point.x!==points[i-1].x||point.y!==points[i-1].y);
+export function simplifyOrthogonalRoute(points: RoutePoint[]): RoutePoint[] {
+  const result: RoutePoint[] = [];
+  for (const point of points) {
+    // A → B → C on the same axis should stop at C, even when B overshoots
+    // the corner and doubles back. Repeat because removing B can expose
+    // another redundant bend from a previous drag.
+    while (result.length >= 2) {
+      const a = result[result.length - 2], b = result[result.length - 1];
+      if (!((a.x === b.x && b.x === point.x) || (a.y === b.y && b.y === point.y))) break;
+      result.pop();
+    }
+    const last = result.at(-1);
+    if (!last || last.x !== point.x || last.y !== point.y) result.push(point);
+  }
+  return result;
 }
 export function orthogonalRoute(ends: PathEnds, settings: FlowSettings = {}): RoutePoint[] {
   if(settings.routePoints?.length) {
@@ -39,21 +52,22 @@ export function orthogonalRoute(ends: PathEnds, settings: FlowSettings = {}): Ro
       }
       result.push(b);
     }
-    return distinct(result);
+    return simplifyOrthogonalRoute(result);
   }
   // Ask React Flow for its square-corner route. M/L/Q coordinates with radius 0
   // describe the exact vertices; duplicate Q control/end points are discarded.
   const coordinates=basePath(ends,{...settings,route:'smoothstep'},0).match(/[-+]?(?:\d*\.\d+|\d+)(?:e[-+]?\d+)?/gi)?.map(Number)??[];
   const points:RoutePoint[]=[];
   for(let i=0;i<coordinates.length;i+=2)points.push({x:coordinates[i],y:coordinates[i+1]});
-  const route=distinct(points);
+  const route=simplifyOrthogonalRoute(points);
   if(route.length===2) {
     const [a,b]=route,horizontal=a.y===b.y,distance=horizontal?b.x-a.x:b.y-a.y;
     if(distance){const gap=Math.sign(distance)*Math.min(20,Math.abs(distance)/3);return [a,horizontal?{x:a.x+gap,y:a.y}:{x:a.x,y:a.y+gap},horizontal?{x:b.x-gap,y:b.y}:{x:b.x,y:b.y-gap},b];}
   }
   return route;
 }
-function roundedRoute(points: RoutePoint[],radius=8):string {
+export function roundedRoute(points: RoutePoint[],radius=8):string {
+  points=simplifyOrthogonalRoute(points);
   if(!points.length)return '';
   let path=`M${points[0].x} ${points[0].y}`;
   for(let i=1;i<points.length-1;i++) {
@@ -74,7 +88,7 @@ export function moveRouteSegment(points: RoutePoint[],index:number,coordinate:nu
     const stub={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
     const expanded=route.length===2 ? [a,stub,{x:b.x-(b.x-a.x)*t,y:b.y-(b.y-a.y)*t},b] : [a,stub,...route.slice(1)];
     const moved=moveRouteSegment(expanded,1,coordinate);
-    return first?moved:moved.reverse();
+    return simplifyOrthogonalRoute(first?moved:moved.reverse());
   }
   const a=points[index],b=points[index+1],horizontal=a.y===b.y;
   const movedA=horizontal?{x:a.x,y:coordinate}:{x:coordinate,y:a.y};
@@ -83,7 +97,7 @@ export function moveRouteSegment(points: RoutePoint[],index:number,coordinate:nu
   if(before.x!==movedA.x&&before.y!==movedA.y)result.push(horizontal?{x:movedA.x,y:before.y}:{x:before.x,y:movedA.y});
   result.push(movedA,movedB);
   if(after.x!==movedB.x&&after.y!==movedB.y)result.push(horizontal?{x:movedB.x,y:after.y}:{x:after.x,y:movedB.y});
-  return distinct([...result,...points.slice(index+2)]);
+  return simplifyOrthogonalRoute([...result,...points.slice(index+2)]);
 }
 export function connectionPath(ends:PathEnds,settings:FlowSettings={}):string {
   return settings.route!=='bezier'&&settings.routePoints?.length ? roundedRoute(orthogonalRoute(ends,settings)) : basePath(ends,settings);

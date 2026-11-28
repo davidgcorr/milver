@@ -168,3 +168,22 @@ it('opens a worked lesson from the current mode and can undo back to the origina
   expect(host.querySelector<HTMLInputElement>('[aria-label="Project title"]')!.value).toBe('Workspace');
   expect(host.querySelectorAll('.react-flow__node')).toHaveLength(1);
 }));
+
+it('hides the inspector while using block controls or editing values, and permits explicit customization',async()=>workspace(async host=>{
+  const add=async(name:string)=>act(async()=>[...host.querySelectorAll<HTMLButtonElement>('#library-panel-blocks .palette-tile')].find(button=>button.title===`${name} · JavaScript`)!.click());
+  const button=(label:string)=>host.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`);
+  for(const recipe of ['Button','Number']){
+    await add(recipe);
+    const card=host.querySelector('.react-flow__node.selected .diagram-block')!;
+    expect(button('Collapse inspector')).not.toBeNull();
+    await act(async()=>card.dispatchEvent(new MouseEvent('dblclick',{bubbles:true})));
+    expect(card.classList.contains('block-editing')).toBe(true);
+    expect(button('Open inspector')).not.toBeNull();
+    await act(async()=>card.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+    expect(button('Open inspector')).not.toBeNull();
+    // The toolbar can still explicitly open the block's customization panel.
+    await act(async()=>button('Open inspector')!.click());
+    expect(button('Collapse inspector')).not.toBeNull();
+    await act(async()=>document.body.dispatchEvent(new MouseEvent('pointerdown',{bubbles:true})));
+  }
+}));

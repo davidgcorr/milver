@@ -4,9 +4,8 @@ import {usesBlockFunctions} from '../block-functions';
 import { blockPresentation } from '../block-presentation';
 import { roughPaths, roughGenerator, roughSeed, roundedBlockPath } from '../rough';
 import { portOffset } from '../ports';
-import { connectionPath } from '../connections';
-import { Position } from '@xyflow/react';
-import { canvasAt, defaultTheme, type BlockNode, type Canvas, type Diagram, type Port, type Side, type ThemeSettings, type FlowSettings } from '../model';
+import { directionGlyphs, layoutConnections } from '../connection-layout';
+import { canvasAt, defaultTheme, type BlockNode, type Canvas, type Diagram, type Port, type ThemeSettings, type FlowSettings } from '../model';
 import { themeVariables } from '../theme';
 
 export type ExportFormat = 'html' | 'svg' | 'png' | 'gif' | 'json';
@@ -17,7 +16,6 @@ export type ExportWire = { d: string; x: number; y: number; animationSize?: numb
 export type ExportMask = {clipPath?:string;key:string;x:number;y:number;width:number;height:number;opacity:number;label:string};
 export type ExportScene = { masks?:ExportMask[]; width: number; height: number; body: string; wires: ExportWire[]; palette: ExportPalette; title: string; rough?: boolean; roughness?: number };
 export type ExportPalette = { background: string; card: string; foreground: string; muted: string; primary: string; border: string; grid: string; secondary: string };
-const sides: Record<Side, Position> = { left: Position.Left, right: Position.Right, top: Position.Top, bottom: Position.Bottom };
 
 export const escapeXml = (text: string) => text.replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]!);
 export const safeJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
@@ -121,18 +119,18 @@ export function buildScene(diagram: Diagram, pages: ExportPage[], options: Expor
     const sheetHeight = sheet.bounds.height + 128 + heading;
     const x = (width - sheet.bounds.width) / 2 - sheet.bounds.x;
     const y = yOffset + 64 + heading - sheet.bounds.y;
-    const byId = new Map(sheet.canvas.nodes.map(n => [n.id, n]));
+    const layouts = layoutConnections(sheet.canvas);
     const paths = sheet.canvas.edges.map(edge => {
-      const source = byId.get(edge.source), target = byId.get(edge.target);
-      const out = source?.data.ports.find(p => p.id === edge.sourceHandle), input = target?.data.ports.find(p => p.id === edge.targetHandle);
-      if (!source || !target || !out || !input) return '';
-      const a = handlePoint(source, out), b = handlePoint(target, input);
+      const layout = layouts[edge.id];
+      if (!layout) return '';
       const settings = { route: edge.type === 'default' ? 'bezier' : 'smoothstep', ...edge.data } as FlowSettings;
-      const d = connectionPath({ sourceX: a.x, sourceY: a.y, sourcePosition: sides[out.side], targetX: b.x, targetY: b.y, targetPosition: sides[input.side] }, settings);
-      wires.push({ d, x, y, ...(settings.animationSize !== undefined ? { animationSize: settings.animationSize } : {}), ...(settings.animation === 'glow' ? { glow: true } : {}), ...(settings.color ? { color: settings.color } : {}), ...(settings.reverse ? { reverse: true } : {}) });
-      const color = settings.color ?? palette.muted;
-      const layers = wireLayers(d,settings.mask ?? (theme.rough ? 'rough' : 'plain'),color,settings.width ?? 1.5,edge.id,theme.roughness ?? 1);
-      return layers.map(layer=>`<path d="${layer.d}" fill="none" stroke="${layer.stroke}" stroke-width="${layer.strokeWidth}" stroke-opacity="${layer.strokeOpacity ?? 1}" stroke-linecap="round" stroke-linejoin="round"${layer.strokeDasharray ? ` stroke-dasharray="${layer.strokeDasharray}"` : ''}/>`).join('') + `<path d="${d}" fill="none" stroke="transparent" marker-end="url(#arrow)"/>`;
+      const { path: d, color } = layout;
+      wires.push({ d, x, y, color, ...(settings.animationSize !== undefined ? { animationSize: settings.animationSize } : {}), ...(settings.animation === 'glow' ? { glow: true } : {}), ...(settings.reverse ? { reverse: true } : {}) });
+      const layers = wireLayers(d,settings.mask ?? (theme.rough ? 'rough' : 'plain'),color,settings.width ?? 2,edge.id,theme.roughness ?? 1);
+      const halo = `<path d="${d}" fill="none" stroke="${palette.background}" stroke-width="${(settings.width ?? 2) + (settings.mask === 'pipe' ? 12 : 6)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const arrows = directionGlyphs(d).map(glyph => `<path data-flow-direction="${glyph.terminal ? 'target' : 'forward'}" d="${glyph.d}" fill="${glyph.terminal ? color : 'none'}" stroke="${color}" stroke-width="${glyph.terminal ? 1 : 2}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+      return `<g><title>${escapeXml(layout.label)}</title>${halo}` + layers.map(layer=>`<path d="${layer.d}" fill="none" stroke="${layer.stroke}" stroke-width="${layer.strokeWidth}" stroke-opacity="${layer.strokeOpacity ?? 1}" stroke-linecap="round" stroke-linejoin="round"${layer.strokeDasharray ? ` stroke-dasharray="${layer.strokeDasharray}"` : ''}/>`).join('') + arrows + '</g>';
+
 
     }).join('');
     if(liveMasks)sheet.canvas.nodes.forEach((node,i)=>{
@@ -155,8 +153,7 @@ export function rasterSize(scene: Pick<ExportScene, 'width' | 'height'>, request
 }
 export function sceneSvg(scene: ExportScene, options: Pick<ExportOptions, 'transparent' | 'grid'>, size?: { width: number; height: number }): string {
   const { palette: p, width, height } = scene;
-  const arrow = scene.rough ? roughPaths('M1 1L9 5L1 9','export-arrow',p.muted,1.3,scene.roughness ?? 1).map(path=>`<path d="${path.d}" fill="none" stroke="${path.stroke}" stroke-width="${path.strokeWidth}"/>`).join('') : `<path d="M1 1 9 5 1 9z" fill="${p.muted}"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size?.width ?? width}" height="${size?.height ?? height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="diagram-title" font-family="Inter,Arial,Helvetica,sans-serif"><title id="diagram-title">${escapeXml(scene.title)}</title><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">${arrow}</marker><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="${p.grid}"/></pattern></defs>${options.transparent ? '' : `<rect width="${width}" height="${height}" fill="${p.background}"/>`}${options.grid ? `<rect width="${width}" height="${height}" fill="url(#grid)"/>` : ''}${scene.body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size?.width ?? width}" height="${size?.height ?? height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="diagram-title" font-family="Inter,Arial,Helvetica,sans-serif"><title id="diagram-title">${escapeXml(scene.title)}</title><defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="${p.grid}"/></pattern></defs>${options.transparent ? '' : `<rect width="${width}" height="${height}" fill="${p.background}"/>`}${options.grid ? `<rect width="${width}" height="${height}" fill="url(#grid)"/>` : ''}${scene.body}</svg>`;
 }
 export function exportFilename(name: string, extension: ExportFormat): string {
   const base = name.trim().replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'milver';

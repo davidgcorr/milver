@@ -389,8 +389,8 @@ export const learningExamples: LearningExample[] = [
     mode: 'ml',
     level: '1 · Start here',
     description:
-      'A slider drives one weighted neuron and a ReLU activation. Drag through zero to see how the activation clips negative values.',
-    goal: 'With weight 2, an input of −1 produces −2 then ReLU outputs 0; input 1 produces 2.',
+      'Move the slider to compare the weighted signal before ReLU and the clipped result after it. Orange points show the actual connected values on matching axes.',
+    goal: 'Before: z = 2x. After: y = max(0,z). At x = −1 the orange points are (−2,−2) and (−2,0); at x = 1 both are (2,2). Double-click the slider to interact.',
     project: project(
       '1. A single neuron',
       [
@@ -403,11 +403,42 @@ export const learningExamples: LearningExample[] = [
         operation('Gain', 'weight', 340, 90, 'Gain'),
         operation('ReLU', 'activation', 570, 90, 'ReLU'),
         expression('output', 800, 80, 'y'),
+        {
+          ...properties(
+            block(
+              'SignalPlot',
+              'before-plot',
+              340,
+              390,
+              'Before ReLU · weighted signal',
+            ),
+            { curve: 'Identity' },
+          ),
+          width: 340,
+          height: 290,
+        },
+        {
+          ...properties(
+            block(
+              'SignalPlot',
+              'after-plot',
+              800,
+              390,
+              'After ReLU · negative values clipped',
+            ),
+            { curve: 'ReLU' },
+          ),
+          width: 340,
+          height: 290,
+        },
       ],
       [
         edge('input', 'weight'),
         edge('weight', 'activation'),
         edge('activation', 'output'),
+        edge('weight', 'before-plot'),
+        edge('weight', 'after-plot'),
+        edge('activation', 'after-plot', 0, 1),
       ],
     ),
   },

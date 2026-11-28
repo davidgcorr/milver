@@ -319,6 +319,16 @@
       "code": "function render({ state, parameters, calculus }) {\n  const value = state.result;\n  if (value?.kind === 'function' || typeof value === 'string') {\n    try {\n      const tex = calculus.functionTex(value, parameters.name || 'f(x)');\n      return (\n        <div style={{ width: '100%', height: '100%', padding: 10 }}>\n          <Latex tex={tex} fontSize={24} />\n        </div>\n      );\n    } catch {\n      /* Ordinary strings remain readable as text. */\n    }\n  }\n  return (\n    <div\n      style={{\n        width: '100%',\n        height: '100%',\n        display: 'flex',\n        alignItems: 'center',\n        gap: 8,\n        padding: 10,\n      }}\n    >\n      {parameters.name && <span>{parameters.name} =</span>}\n      <div style={{ flex: 1, height: '100%', minWidth: 0 }}>\n        <MathValue value={value} precision={parameters.precision} fontSize={24} />\n      </div>\n    </div>\n  );\n}"
     }
   },
+  "SignalPlot": {
+    "source": {
+      "hash": "4a02ecf3",
+      "code": "defineParameters({\n  curve: {\n    type: 'select',\n    label: 'Reference curve',\n    default: 'Identity',\n    options: ['Identity', 'ReLU'],\n  },\n  min: { type: 'number', label: 'Minimum axis value', default: -6 },\n  max: { type: 'number', label: 'Maximum axis value', default: 6 },\n});\n\nfunction run({ inputs, parameters }) {\n  const z = inputs.input1 ?? 0;\n  const value = inputs.input2 ?? z;\n  if (!Number.isFinite(z) || !Number.isFinite(value))\n    throw new Error('Connect numeric signals.');\n  if (\n    !Number.isFinite(parameters.min) ||\n    !Number.isFinite(parameters.max) ||\n    parameters.min >= parameters.max\n  )\n    throw new Error('Use finite minimum < maximum.');\n\n  // The point uses real upstream values, not the reference curve calculation.\n  return [z, value];\n}"
+    },
+    "render": {
+      "hash": "cf7f8247",
+      "code": "function render({ state, parameters }) {\n  const isReLU = parameters.curve === 'ReLU';\n  return (\n    <div\n      style={{\n        width: '100%',\n        height: '100%',\n        display: 'flex',\n        flexDirection: 'column',\n      }}\n    >\n      <div style={{ flex: 1, minHeight: 110 }}>\n        <MathPlot\n          expression={isReLU ? 'max(0,x)' : 'x'}\n          domain={[parameters.min, parameters.max]}\n          yDomain={[parameters.min, parameters.max]}\n          marker={state.result}\n          xLabel=\"z\"\n          yLabel={isReLU ? 'ReLU(z)' : 'z'}\n          label={isReLU ? 'After ReLU' : 'Before ReLU'}\n        />\n      </div>\n      <small style={{ padding: 8 }}>\n        Live point: z = {Number(state.result[0].toFixed(3))} →{' '}\n        {Number(state.result[1].toFixed(3))}\n      </small>\n    </div>\n  );\n}"
+    }
+  },
   "AreaPlot": {
     "source": {
       "hash": "ca357719",

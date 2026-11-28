@@ -1,6 +1,6 @@
 import { expect,it } from 'vitest';
 import { Position } from '@xyflow/react';
-import { connectionPath,orthogonalRoute,moveRouteSegment } from './connections';
+import { connectionPath,orthogonalRoute,moveRouteSegment,simplifyOrthogonalRoute } from './connections';
 import { makeNode,exampleDiagram,parseDiagram,serializeDiagram } from './model';
 import { snapConnectedBlocks } from './block-snapping';
 const ends={sourceX:0,sourceY:0,targetX:200,targetY:100,sourcePosition:Position.Right,targetPosition:Position.Left};
@@ -32,4 +32,28 @@ it('snaps connected ports, respects differing block dimensions and preserves a m
   expect(snapConnectedBlocks([a,{...b,position:{x:300,y:80}}],[wire('a','b')],new Set(['b']))[1].position.y).toBe(80);
   a.data.ports[0].side='bottom';b.data.ports[0].side='top';b.position={x:5,y:300};a.width=b.width=200;
   expect(snapConnectedBlocks([a,b],[wire('a','b')],new Set(['b']))[1].position.x).toBe(0);
+});
+
+it('ends a dragged section at its corner instead of retracing the terminal stub',()=>{
+  const route=[{x:0,y:0},{x:20,y:0},{x:100,y:0},{x:100,y:100},{x:180,y:100},{x:200,y:100}];
+  const moved=moveRouteSegment(route,2,220);
+  expect(moved).toEqual([{x:0,y:0},{x:220,y:0},{x:220,y:100},{x:200,y:100}]);
+  orthogonal(moved);
+});
+it('removes a down-and-up overshoot from saved routes before rounding the corner',()=>{
+  const settings={routePoints:[{x:100,y:0},{x:100,y:160},{x:100,y:100}]};
+  expect(orthogonalRoute(ends,settings)).toEqual([{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:200,y:100}]);
+  expect(connectionPath(ends,settings)).not.toContain('160');
+});
+
+it.each([1,-1])('collapses repeated vertical and horizontal reversals in direction %s',sign=>{
+  const vertical=[{x:0,y:0},{x:0,y:sign*100},{x:0,y:sign*40},{x:0,y:sign*80},{x:0,y:sign*40},{x:50,y:sign*40}];
+  const expected=[{x:0,y:0},{x:0,y:sign*40},{x:50,y:sign*40}];
+  expect(simplifyOrthogonalRoute(vertical)).toEqual(expected);
+  expect(simplifyOrthogonalRoute(vertical.map(({x,y})=>({x:y,y:x})))).toEqual(expected.map(({x,y})=>({x:y,y:x})));
+  expect(simplifyOrthogonalRoute(expected)).toEqual(expected);
+});
+it('collapses a complete retrace without removing the next real corner',()=>{
+  const points=[{x:0,y:0},{x:0,y:100},{x:0,y:0},{x:100,y:0},{x:100,y:100}];
+  expect(simplifyOrthogonalRoute(points)).toEqual([{x:0,y:0},{x:100,y:0},{x:100,y:100}]);
 });

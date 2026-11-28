@@ -13,7 +13,7 @@ export async function exportHtml(diagram: Diagram, path: string[], options: Expo
     const scene = scenes[i];
     // Render each canvas separately; map child IDs to the page's local SVG block groups.
     let svg = sceneSvg(scene, { ...options, transparent: false }).replace('role="img"', 'role="group"');
-    svg = svg.replaceAll('id="arrow"', `id="arrow-${i}"`).replaceAll('url(#arrow)', `url(#arrow-${i})`).replaceAll('id="grid"', `id="grid-${i}"`).replaceAll('url(#grid)', `url(#grid-${i})`).replaceAll('id="diagram-title"', `id="diagram-title-${i}"`).replaceAll('aria-labelledby="diagram-title"', `aria-labelledby="diagram-title-${i}"`);
+    svg = svg.replaceAll('id="grid"', `id="grid-${i}"`).replaceAll('url(#grid)', `url(#grid-${i})`).replaceAll('id="diagram-title"', `id="diagram-title-${i}"`).replaceAll('aria-labelledby="diagram-title"', `aria-labelledby="diagram-title-${i}"`);
     const children = pages.filter(child => child.parent === page.index);
     page.canvas.nodes.forEach((node, nodeIndex) => {
       const child = children.find(child => child.path.at(-1) === node.id);

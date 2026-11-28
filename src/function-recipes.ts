@@ -72,6 +72,55 @@ function run({ inputs }) {
   </div>;
 }`,
   },
+  SignalPlot: {
+    label: 'Signal comparison plot',
+    symbol: 'z→y',
+    category: 'Sinks',
+    value: '',
+    inputs: 2,
+    outputs: 1,
+    inputNames: ['z (before activation)', 'value'],
+    outputNames: ['live point'],
+    parameterFields: {
+      curve: {
+        type: 'select',
+        label: 'Reference curve',
+        default: 'Identity',
+        options: ['Identity', 'ReLU'],
+      },
+      min: { type: 'number', label: 'Minimum axis value', default: -6 },
+      max: { type: 'number', label: 'Maximum axis value', default: 6 },
+    },
+    description:
+      'Compare a live signal with the identity or ReLU reference curve. The orange point comes from connected z and value signals; both axes use the same scale. Leave value unwired to show z before activation.',
+    source: `defineParameters({
+  curve: { type: 'select', label: 'Reference curve', default: 'Identity', options: ['Identity', 'ReLU'] },
+  min: { type: 'number', label: 'Minimum axis value', default: -6 },
+  max: { type: 'number', label: 'Maximum axis value', default: 6 }
+});
+
+function run({ inputs, parameters }) {
+  const z = inputs.input1 ?? 0;
+  const value = inputs.input2 ?? z;
+  if (!Number.isFinite(z) || !Number.isFinite(value)) throw new Error('Connect numeric signals.');
+  if (!Number.isFinite(parameters.min) || !Number.isFinite(parameters.max) || parameters.min >= parameters.max) throw new Error('Use finite minimum < maximum.');
+
+  // The point uses real upstream values, not the reference curve calculation.
+  return [z, value];
+}`,
+    render: `function render({ state, parameters }) {
+  const isReLU = parameters.curve === 'ReLU';
+  return <div style={{width:'100%',height:'100%',display:'flex',flexDirection:'column'}}>
+    <div style={{flex:1,minHeight:110}}>
+      <MathPlot expression={isReLU ? 'max(0,x)' : 'x'}
+        domain={[parameters.min, parameters.max]} yDomain={[parameters.min, parameters.max]}
+        marker={state.result} xLabel="z" yLabel={isReLU ? 'ReLU(z)' : 'z'}
+        label={isReLU ? 'After ReLU' : 'Before ReLU'}/>
+    </div>
+    <small style={{padding:8}}>Live point: z = {Number(state.result[0].toFixed(3))} → {Number(state.result[1].toFixed(3))}</small>
+  </div>;
+}`,
+  },
   AreaPlot: {
     label: 'Area plot',
     symbol: '▰',

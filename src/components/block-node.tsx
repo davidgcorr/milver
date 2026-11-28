@@ -21,7 +21,7 @@ import { portAtBorder, portOffset } from '@/ports';
 import { cn } from '@/lib/utils';
 
 const positions = { left: Position.Left, right: Position.Right, top: Position.Top, bottom: Position.Bottom };
-export const BlockContext = createContext({ snapshot: () => {}, enter: (_id: string) => {}, movePort: (_nodeId: string, _portId: string, _patch: Partial<Port>) => {}, setHeader: (_id: string, _show: boolean) => {} });
+export const BlockContext = createContext({ snapshot: () => {}, enter: (_id: string) => {}, movePort: (_nodeId: string, _portId: string, _patch: Partial<Port>) => {}, setHeader: (_id: string, _show: boolean) => {}, interact: (_id: string) => {} });
 export function Block(props: NodeProps<BlockNode>) {
   return <RenderBoundary resetKey={JSON.stringify([props.id, props.data.module, props.data.render, props.data.value])}><BlockContent {...props}/></RenderBoundary>;
 }
@@ -46,8 +46,14 @@ function BlockContent({ id, data, selected, width = 164, height = 116, positionA
     window.addEventListener('keydown', escape);
     return () => { document.removeEventListener('pointerdown', outside, true); window.removeEventListener('keydown', escape); };
   }, [interactive]);
-  const { snapshot, enter, movePort, setHeader } = useContext(BlockContext);
+  const { snapshot, enter, movePort, setHeader, interact } = useContext(BlockContext);
   useEffect(() => { update(id); }, [data.ports, data.visuals?.shape, width, height, id, update]);
+  const beginInteraction = () => {
+    if (textEditable) setEditingValue(true);
+    else if (usesBlockFunctions(data)) setInteractive(true);
+    else return;
+    interact(id);
+  };
   const visuals = data.visuals ?? {};
   const customShape = shaped(visuals.shape);
   const shapePath = customShape ? blockShapePath(visuals.shape!,width,height) : '';
@@ -61,7 +67,7 @@ function BlockContent({ id, data, selected, width = 164, height = 116, positionA
     <span className="interface-port-name">{data.label}</span>
     {data.ports.map(p => <Handle key={p.id} id={p.id} type={p.type === 'input' ? 'target' : 'source'} position={positions[p.side]} className={`compact-port-handle port-${p.type} ${rough?'sketch-port':''}`} title={`${p.name} · ${p.type}`}>{rough&&<RoughPort id={`${id}-${p.id}`}/>}</Handle>)}
   </div>;
-  return <Card ref={block} tabIndex={0} onDoubleClick={event => { if (textEditable) { event.stopPropagation(); setEditingValue(true); } else if (usesBlockFunctions(data)) { event.stopPropagation(); setInteractive(true); } }} onKeyDown={event => { if (event.key === 'Enter' && event.target === event.currentTarget) { if(textEditable) setEditingValue(true); else if(usesBlockFunctions(data)) setInteractive(true); } }} className={cn('diagram-block', customShape && 'shaped-block', selected && 'block-selected', (interactive || editingValue) && 'block-editing', parent && 'parent-block', boundary && 'interface-block', runtime?.status === 'error' && 'runtime-block-error')} style={{ background: fill, color: ink, opacity: visuals.opacity, ...frameStyle, ...(customShape?{background:'transparent',borderWidth:0,boxShadow:'none'}:{}), borderRadius: visuals.radius, '--block-ink': ink, ...(visuals.foreground ? { '--primary': visuals.foreground, '--muted-foreground': visuals.foreground } : {}) } as React.CSSProperties}>
+  return <Card ref={block} tabIndex={0} onDoubleClick={event => { if (textEditable || usesBlockFunctions(data)) { event.stopPropagation(); beginInteraction(); } }} onKeyDown={event => { if (event.key === 'Enter' && event.target === event.currentTarget && (textEditable || usesBlockFunctions(data))) { event.preventDefault(); event.stopPropagation(); beginInteraction(); } }} className={cn('diagram-block', customShape && 'shaped-block', selected && 'block-selected', (interactive || editingValue) && 'block-editing', parent && 'parent-block', boundary && 'interface-block', runtime?.status === 'error' && 'runtime-block-error')} style={{ background: fill, color: ink, opacity: visuals.opacity, ...frameStyle, ...(customShape?{background:'transparent',borderWidth:0,boxShadow:'none'}:{}), borderRadius: visuals.radius, '--block-ink': ink, ...(visuals.foreground ? { '--primary': visuals.foreground, '--muted-foreground': visuals.foreground } : {}) } as React.CSSProperties}>
     {customShape ? <svg className="block-shape-outline" viewBox={`0 0 ${width} ${height}`} aria-hidden="true" style={{filter:visuals.shadow?`drop-shadow(0 ${visuals.shadow/3}px ${visuals.shadow/2}px ${visuals.shadowColor??'#000000'}26)`:undefined}}>
       {selected&&<path d={shapePath} fill="none" stroke="var(--primary)" strokeWidth={(visuals.strokeWidth??1)+5} opacity={0.15}/>}
       <path d={shapePath} fill={fill} stroke={rough?'none':visuals.strokeColor??(selected?'var(--primary)':'var(--border)')} strokeWidth={visuals.strokeWidth??1}/>
